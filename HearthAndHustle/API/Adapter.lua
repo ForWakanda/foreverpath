@@ -823,6 +823,65 @@ function API.GetDungeonAreaID(area)
 	return ok and id or nil
 end
 
+-------------------------------------------------------------------------------
+-- Creatures by name (rare hunt, /hh hunt). The quest database's creature
+-- table: recorded spawn places, not live spawns. One pass over the names per
+-- typed command (15,564 names in QuestieDB 1.1.4, about 12 ms offline).
+-------------------------------------------------------------------------------
+-- { exact = { {id=,name=}, ... }, partial = { ... } }: names equal to the text
+-- (case ignored) and names that contain it. nil, reason without a database.
+function API.FindCreatures(text, limit)
+	local out = { exact = {}, partial = {} }
+	text = type(text) == "string" and U.Trim(text):lower() or ""
+	if text == "" then return out end
+	local ready, why = API.QuestDatabaseStatus()
+	if not ready then return nil, why end
+	limit = limit or 40
+	pcall(function()
+		local npc = LibQuestieDB.Npc
+		local ids = type(npc.GetAllIds) == "function" and npc.GetAllIds() or nil
+		if type(ids) ~= "table" then return end
+		for _, id in ipairs(ids) do
+			local name = npc.Get(id, "name")
+			if type(name) == "string" and U.Finite(id) then
+				local lower = name:lower()
+				if lower == text then
+					if #out.exact < limit then out.exact[#out.exact + 1] = { id = id, name = name } end
+				elseif #out.partial < limit and lower:find(text, 1, true) then
+					out.partial[#out.partial + 1] = { id = id, name = name }
+				end
+			end
+		end
+	end)
+	return out
+end
+
+-- One creature for a hunt: name, level range, rank (the database's number:
+-- 1 elite, 2 rare elite, 3 boss, 4 rare) and the outdoor places listed for it.
+-- `inside` counts places that are only "in this dungeon"; `route` says the
+-- database also stores a route it walks.
+function API.GetCreaturePlaces(id)
+	if not U.Finite(id) or id <= 0 or not API.QuestDatabaseStatus() then return nil end
+	local ok, result = pcall(function()
+		local db = LibQuestieDB
+		local maps = referenceZones(db)
+		local name = db.Npc.Get(id, "name")
+		if not maps or type(name) ~= "string" then return nil end
+		local function number(key)
+			local v = db.Npc.Get(id, key)
+			return U.Finite(v) and v or nil
+		end
+		local out = { id = id, name = name, minLevel = number("minLevel"), maxLevel = number("maxLevel"), rank = number("rank"), points = {}, inside = 0 }
+		for _, p in ipairs(referencePoints(db, maps, db.Npc.Get(id, "spawns"), name, id, "hunt")) do
+			if p.entrance then out.inside = out.inside + 1
+			elseif #out.points < 512 then out.points[#out.points + 1] = { mapID = p.mapID, x = p.x, y = p.y } end
+		end
+		out.route = type(db.Npc.Get(id, "waypoints")) == "table"
+		return out
+	end)
+	return ok and result or nil
+end
+
 -- What the quest asks for, as the reference words it. One read, on demand.
 function API.GetQuestAskText(id)
 	if not U.Finite(id) or id<=0 or not API.QuestDatabaseStatus() then return nil end
@@ -1936,6 +1995,8 @@ function API.UnitRare(unit)
 	if hasg("UnitReaction") then info.reaction = safe(UnitReaction("player", unit)) end
 	if hasg("UnitCreatureType") then info.creatureType = safe(UnitCreatureType(unit)) end
 	if hasg("UnitIsDead") then info.dead = safe(UnitIsDead(unit)) and true or false end
+	-- a pet, guardian or totem: its GUID says where it was summoned, not where it is
+	if hasg("UnitPlayerControlled") then info.controlled = safe(UnitPlayerControlled(unit)) and true or false end
 	local name = UnitName(unit)
 	info.nameSecret = FP.issecret(name) and true or false
 	info.name = safe(name)

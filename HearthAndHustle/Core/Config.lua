@@ -43,6 +43,7 @@ FP.defaults = {
 		probe = { enabled = false },                        -- beta diagnostic: records which values are secret and when
 		pvp = { enabled = true, share = true, trackFlag = false, locked = false, scale = 1.0, x = 30, y = 120, point = "LEFT" },
 		rare = { enabled = true, share = true, sound = true, locked = false, scale = 1.0, x = 0, y = -200, point = "TOP" },   -- dungeon rare watch (/hh rare)
+		hunt = { sound = true, layers = true },   -- rare hunt in the open world (/hh hunt): alert sound; start a new round when the layer changes
 		vendor = { enabled = true, tooltipPrice = true, rewardValues = true },   -- merchant strip, tooltip value, quest reward value (/hh vendor)
 		bar = { shown = true, locked = false, scale = 1.0, x = 0, y = -4, point = "TOP", fps = true },   -- status line (/hh bar)
 		reminders = { enabled = true, buffs = true, durability = 20, ammo = 200 },   -- out-of-combat reminders (/hh remind)
@@ -65,6 +66,7 @@ FP.defaults = {
 	travel = { fits = {} },   -- how well flight point positions could be worked out (read after a session)
 	questSparkle = {},   -- whether the sparkle setting was switched on by this addon, and the last look
 	healer = { seen = {}, tooltip = {} },   -- which party reads answered and where; tooltip amounts against bonus healing (read after a session)
+	hunt = { counts = {}, uids = {} },   -- rare hunt receipts (read after a session): how the hunted creature was seen, whether creature GUIDs and names were readable in the open world, and which zone-copy values turned up (is the layer reading real on Forever?)
 	dungeonTips = { encounters = {}, subzones = {}, counts = {} },   -- what the game calls a boss fight or a room inside a dungeon, and what moved the tips card (read after a session; the card's boss and room names are written from it)
 }
 

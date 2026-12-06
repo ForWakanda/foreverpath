@@ -4,6 +4,23 @@ Quest GPS, route planner and data recorder for **World of Warcraft: Forever** (r
 
 It shows you where to go. You play. Nothing in here moves your character, targets, casts, loots or turns anything in — that is the line Blizzard draws and the line this addon stays behind.
 
+## Rare hunt: the spawn places of a named creature as a round to ride (v0.36.0)
+
+`/hh hunt Broken Tooth` looks the creature up in the quest database and turns its recorded spawn places into a round:
+
+```
+Hunting Broken Tooth (rare, level 37-60): 4 recorded spawn places in Badlands, 3 stops (places within 50 yd share one). One round is about 1.03k yd.
+Hunt: place 1 of 3 passed, 2 to go this round.
+Round 1 done: all 3 places passed, no Broken Tooth seen. Change layer and go round again.
+```
+
+- **On the map and the minimap.** Every stop is a marker on the world map; the stop the arrow leads to is the minimap pin (on the rim while it is out of range), the others get a small marker once they are inside the minimap. A stop already passed in this round is dimmed.
+- **The arrow walks the round** in the shortest order, starting at the stop nearest you. A stop is ticked when you pass within 30 yards, whichever one the arrow was on. Under the arrow: `1 of 3 passed · round 2 · layer 6829-54`.
+- **An alert when it shows up.** The addon cannot see a creature that is not a unit. It alerts, with a sound and a line across the screen, when the hunted creature becomes a nameplate, your target, your mouseover or a minimap marker of that name. Nothing is targeted for you. A macro of your own with `/targetexact Broken Tooth`, tapped as you ride, reaches farther than a nameplate, and the alert fires when it lands. Found dead, it says so: that layer is used up.
+- **Layers.** When the round is done the next one starts: change layer and ride it again. The addon reads which copy of the zone the creatures around you belong to (two fields of their GUID); when two different creatures show a new one it says `Layer changed`, opens every stop again, and tells you when you are back on a layer where you already finished a round. This reading is **unverified on Forever**: it needs two creatures to agree, drops itself for the hunt if the value keeps flipping, and `/hh hunt layers off` switches it off. `/hh hunt again` starts a new round by hand.
+- `/hh hunt` shows the round and when each stop was last passed · `next` · `again` · `pause` / `resume` · `stop` · `sound on|off` · `layers on|off`. Part of a name is enough when only one creature has it. A quest step or a waypoint of your own takes the arrow as usual and the hunt waits; **Resume guide** on the panel pauses the hunt.
+- The places are the quest database's records (QuestieDB Forever: Classic data plus Forever corrections), **not live spawns**. A creature listed only inside a dungeon, or one with more than 16 separate spots, is not a hunt; a route the database stores for a creature is mentioned and not walked.
+
 ## Inside the dungeon: what to do at every stop of the end-game dungeons (v0.35.0)
 
 Walk into an end-game dungeon and a small card appears: the stop of the run you are at, what to do there, what to watch for, and for a shaman which totem to drop.
@@ -481,7 +498,7 @@ In-game verification pending (mock-tested only): that `UnitClassification` reall
 
 ## Commands
 
-`/hh help` prints them. `/way 45.4 70.4` points to those coordinates in your current zone; add an optional title, e.g. `/way 45.4 70.4 Quest cave`. `/way` is a shortcut for `/hh way`, including `here`, `list`, `next`, `clear`, and `rm <id>`. Waypoint coordinates always use percentages (0–100); three numeric arguments mean map ID, x%, y% (e.g. `/way 1413 45.4 70.4`). If another addon owns `/way`, use `/hh way` explicitly. Short version: `/hh` panel · `/hh vendor` · `/hh bar` · `/hh remind` · `/hh trainer` · `/hh next` · `/hh goto <quest>` · `/way x y [title]` · `/hh way here` · `/hh arrow lock|flip|scale n|reset` · `/hh prof` · `/hh rare` · `/hh status` · `/hh apicheck` · `/hh selftest` · `/hh record on|off`.
+`/hh help` prints them. `/way 45.4 70.4` points to those coordinates in your current zone; add an optional title, e.g. `/way 45.4 70.4 Quest cave`. `/way` is a shortcut for `/hh way`, including `here`, `list`, `next`, `clear`, and `rm <id>`. Waypoint coordinates always use percentages (0–100); three numeric arguments mean map ID, x%, y% (e.g. `/way 1413 45.4 70.4`). If another addon owns `/way`, use `/hh way` explicitly. Short version: `/hh` panel · `/hh vendor` · `/hh bar` · `/hh remind` · `/hh trainer` · `/hh next` · `/hh goto <quest>` · `/way x y [title]` · `/hh way here` · `/hh arrow lock|flip|scale n|reset` · `/hh prof` · `/hh hunt <creature>` · `/hh rare` · `/hh status` · `/hh apicheck` · `/hh selftest` · `/hh record on|off`.
 
 ## Getting the data out
 

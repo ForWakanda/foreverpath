@@ -60,6 +60,10 @@ function HearthAndHustleMapPinMixin:OnAcquired(wp, isActive)
 		self.Icon:SetTexture("Interface\\AddOns\\HearthAndHustle\\Media\\pin")
 	end
 	self.Icon:SetSize(isActive and 30 or 22, isActive and 30 or 22)
+	-- A hunt stop already passed this round is dimmed. Pins are pooled: set both ways.
+	self.passed = FP.Hunt ~= nil and FP.Hunt:Passed(wp)
+	self.Icon:SetAlpha(self.passed and 0.45 or 1)
+	if self.Icon.SetDesaturated then self.Icon:SetDesaturated(self.passed) end
 	self:SetPosition(wp.x, wp.y)
 end
 
@@ -318,7 +322,7 @@ end
 
 function Pins:OnEnable()
  FP:RegisterEvent("PLAYER_REGEN_ENABLED",function() self:OnWaypointsChanged() end)
-	FP:On("POSITION", function(pos) self:UpdateMinimap(pos); self:UpdateObjectiveMinimap(pos) end)
+	FP:On("POSITION", function(pos) self:UpdateMinimap(pos); self:UpdateStopMarkers(pos); self:UpdateObjectiveMinimap(pos) end)
 	FP:On("QUEST_LOCATIONS_CHANGED", function()
 		self.miniProjection = nil
 		if FP.settings.questMinimapPins and FP.settings.minimapPin and #FP.QuestObjectives:VisibleGroups() > 0 then
@@ -368,6 +372,8 @@ function Pins:OnWaypointsChanged()
 		FP.pcall("worldmap-refresh", self.provider.RefreshAllData, self.provider)
 	end
 	if #FP.Waypoints.list == 0 then self.mini:Hide() end
+	self.lastStopMarkers = nil
+	self:UpdateStopMarkers(FP.Pos.cache)
 end
 
 function Pins:UpdateMinimap(pos)
@@ -390,6 +396,57 @@ function Pins:UpdateMinimap(pos)
 	m:SetPoint("CENTER", Minimap, "CENTER", x, y)
 	m:SetAlpha(edge and 0.55 or 1)
 	m:Show()
+end
+
+-- The other stops of a rare hunt (Modules/Hunt.lua): small markers for those
+-- inside the minimap's range. The stop the arrow leads to is the pin above,
+-- which also shows on the rim when it is farther away. A stop passed in this
+-- round is dimmed.
+function Pins:UpdateStopMarkers(pos)
+	self.stopMarkers = self.stopMarkers or {}
+	local shown = 0
+	local stops = (FP.Hunt and FP.settings.minimapPin and pos and pos.valid) and FP.Hunt:MinimapStops() or {}
+	if #stops > 0 then
+		local now = API.Time()
+		if self.lastStopMarkers and now - self.lastStopMarkers < .1 then return end
+		self.lastStopMarkers = now
+		local radius = API.GetMinimapViewRadius()
+		local half = (Minimap:GetWidth() or 140) / 2
+		local rotating = API.IsMinimapRotating()
+		for _, stop in ipairs(stops) do
+			local d, bearing = FP.Pos:VectorTo(stop.wp)
+			if d and radius and radius > 0 and d * half / radius <= half - 6 then
+				shown = shown + 1
+				local frame = self.stopMarkers[shown]
+				if not frame then
+					frame = CreateFrame("Frame", nil, Minimap)
+					frame:SetSize(12, 12); frame:SetFrameStrata("MEDIUM")
+					frame:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 4)
+					frame.tex = frame:CreateTexture(nil, "OVERLAY"); frame.tex:SetAllPoints()
+					if atlasExists(PIN_ATLAS) then frame.tex:SetAtlas(PIN_ATLAS, false) else frame.tex:SetTexture("Interface\\AddOns\\HearthAndHustle\\Media\\pin") end
+					frame:EnableMouse(true)
+					frame:SetScript("OnEnter", function(f)
+						if not f.wp then return end
+						GameTooltip:SetOwner(f, "ANCHOR_LEFT")
+						GameTooltip:AddLine("Hearth & Hustle: " .. tostring(f.wp.title), 1, 0.82, 0)
+						if f.wp.desc then GameTooltip:AddLine(tostring(f.wp.desc), 1, 1, 1, true) end
+						local away = FP.Pos:DistanceTo(f.wp)
+						if away then GameTooltip:AddLine(U.FormatDistance(away), 0.7, 0.7, 0.7) end
+						GameTooltip:Show()
+					end)
+					frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+					self.stopMarkers[shown] = frame
+				end
+				frame.wp, frame.passed = stop.wp, stop.passed
+				frame:SetAlpha(stop.passed and 0.4 or 1)
+				if frame.tex.SetDesaturated then frame.tex:SetDesaturated(stop.passed) end
+				local rel = bearing - ((rotating and pos.facing) or 0)
+				local x, y = U.RadialOffset(rel, d * half / radius)
+				frame:ClearAllPoints(); frame:SetPoint("CENTER", Minimap, "CENTER", x, y); frame:Show()
+			end
+		end
+	end
+	for i = shown + 1, #self.stopMarkers do self.stopMarkers[i]:Hide() end
 end
 
 -- The client can report a parent or child of the map a source is stored on

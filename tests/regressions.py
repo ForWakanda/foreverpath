@@ -3426,6 +3426,8 @@ from mob_paths import cases as mob_paths_cases
 CASES.update(mob_paths_cases(HUB))
 from gear_live import cases as gear_live_cases
 CASES.update(gear_live_cases(HUB))
+from rare_hunt import cases as rare_hunt_cases
+CASES.update(rare_hunt_cases(HUB))
 
 failed = 0
 for name, body in CASES.items():

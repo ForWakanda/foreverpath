@@ -273,6 +273,10 @@ function P:Guidance()
 	if API.InBattleground() then return "Quest guidance suspended", "Battleground guidance takes priority here." end
 	if active and (not active.source or active.source.type ~= "plan") then
 		local kind = active.source and active.source.type
+		if kind == "hunt" then
+			return "Rare hunt", "The arrow walks the round of " .. tostring(FP.Hunt and FP.Hunt:Active() and FP.Hunt:Active().name or "the hunt")
+				.. ". Resume guidance pauses the hunt and returns to quests; /hh hunt stop ends it."
+		end
 		return kind == "quest-location" and "Selected quest location" or "Manual destination",
 			"This destination holds quest selection. Resume guidance to return to the automatic route; saved destinations are kept."
 	end
