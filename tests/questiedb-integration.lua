@@ -323,3 +323,32 @@ do
  assert(#FP.db.errors==0,"dungeon list stored errors")
  print("PASS packaged dungeon quest versions: 7668 is in the log as 8258; the amulet quest has",#amulet+1,"versions;",starts,"chain starts on the Scholomance list")
 end
+
+-- Rare hunt (v0.36.0): the request was Broken Tooth in the Badlands, four pasted
+-- places. The packaged record must still be those four, and /hh hunt must turn
+-- them into three stops (two of the places are 41 yards apart in the game).
+do
+ local spawns=db.Npc.Get(2850,"spawns")
+ assert(db.Npc.Get(2850,"name")=="Broken Tooth" and type(spawns)=="table" and type(spawns[3])=="table" and #spawns[3]==4,"Broken Tooth is no longer four places in area 3")
+ local want={["59.69:29.37"]=true,["59.68:26.92"]=true,["53.65:15.53"]=true,["45.8:36.5"]=true}
+ for _,xy in ipairs(spawns[3]) do assert(want[xy[1]..":"..xy[2]],"an unexpected place for Broken Tooth: "..xy[1]..", "..xy[2]) end
+ local found=FP.API.FindCreatures("broken tooth")
+ assert(#found.exact==1 and found.exact[1].id==2850)
+ local several=FP.API.FindCreatures("tooth");assert(#several.exact==0 and #several.partial>5)
+ local places=FP.API.GetCreaturePlaces(2850)
+ assert(#places.points==4 and places.inside==0 and places.rank==4 and places.minLevel==37 and not places.route)
+ for _,pt in ipairs(places.points) do assert(pt.mapID==1418,"Broken Tooth is not on the Badlands map: "..tostring(pt.mapID)) end
+ -- the mock's maps are 10,000 yards square: give the Badlands its own size for the merge
+ local worldPos,mapInfo=C_Map.GetWorldPosFromMapPos,C_Map.GetMapInfo
+ C_Map.GetWorldPosFromMapPos=function(mapID,v) if mapID==1418 then return 0,CreateVector2D(-v.y*1658.5,-v.x*2487.8) end return worldPos(mapID,v) end
+ M.mapID=1418;M.px,M.py=.58,.30;FP.Pos:Refresh(true)
+ M.chat={};SlashCmdList.HEARTHANDHUSTLE("hunt broken tooth")
+ local h=assert(FP.cdb.hunt,"no hunt: "..table.concat(M.Chat()," | "))
+ assert(h.name=="Broken Tooth" and h.places==4 and #h.stops==3 and h.stops[1].n==2 and h.length>1000 and h.length<1060)
+ local active=FP.Waypoints:GetActive();assert(active.source.type=="hunt" and active.source.stop==1)
+ local dungeonOnly=FP.API.GetCreaturePlaces(6490);assert(dungeonOnly and #dungeonOnly.points==0 and dungeonOnly.inside>0,"Azshir the Sleepless should be listed only inside a dungeon")
+ SlashCmdList.HEARTHANDHUSTLE("hunt stop");assert(FP.cdb.hunt==nil)
+ C_Map.GetWorldPosFromMapPos=worldPos
+ assert(#FP.db.errors==0,"the hunt stored errors")
+ print("PASS packaged rare hunt: Broken Tooth =",#places.points,"places,",#h.stops,"stops, a round of",h.length,"yards")
+end

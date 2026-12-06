@@ -180,7 +180,8 @@ function Arrow:OnUpdate(elapsed)
 			text = text .. FP.GREY .. "  " .. U.FormatTime(d / pos.speed) .. "|r"
 		end
 		self.dist:SetText(text)
-		self.leg:SetText(FP.Travel:Hint(wp) or "")
+		-- a hunt stop says how the round stands; anything else, the rest of a long trip
+		self.leg:SetText((FP.Hunt and FP.Hunt:ArrowLine(wp)) or FP.Travel:Hint(wp) or "")
 	end
 	if facing then
 		local rel = U.NormalizeAngle(bearing - facing)

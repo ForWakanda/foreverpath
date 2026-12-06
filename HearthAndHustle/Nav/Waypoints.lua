@@ -138,7 +138,8 @@ function W:OnPosition(pos)
 end
 
 function W:Arrived(wp)
-	FP:Print(FP.GREEN .. "Arrived:|r " .. tostring(wp.title))
+	-- A hunt reports its own stops (Modules/Hunt.lua): no second line here.
+	if not (wp.source and wp.source.type == "hunt") then FP:Print(FP.GREEN .. "Arrived:|r " .. tostring(wp.title)) end
 	if wp.persistent then return end
 	self:Remove(wp.id, true)
 	FP:Fire("WAYPOINT_ARRIVED", wp)
