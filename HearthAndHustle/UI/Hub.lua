@@ -653,6 +653,18 @@ function H:BuildPage(key)
 		self:Section(p,"Quest items")
 		self:Check(p,"questSparkleEnabled","Keep WoW's native quest sparkle setting enabled",function() return FP.settings.questSparkle.enabled end,function(v) command("sparkle "..onoff(v)) end)
 		self:Text(p,"Keeps one graphics setting of the game switched on, also after a graphics preset resets it. The game draws the sparkle and decides what gets one: some objects never do, and an addon cannot add it. Switching it off takes effect after a full game restart.")
+		if FP.Maelstrom and FP.Maelstrom:IsShaman() then
+			local MW=FP.Maelstrom
+			self:Section(p,"Shaman: instant Lightning Bolt")
+			self:Check(p,"maelstromEnabled","Show a mark when Lightning Bolt is instant (Maelstrom Weapon x5)",function() return FP.settings.maelstrom.enabled end,function(v) command("maelstrom "..onoff(v)) end)
+			self:Check(p,"maelstromSound","Play a sound with it",function() return FP.settings.maelstrom.sound end,function(v) command("maelstrom sound "..onoff(v)) end)
+			self:Actions(p,{
+				{"maelstromTest","Show a sample",function() command("maelstrom test") end},
+				{"maelstromMove","Move the mark",function() command("maelstrom move") end,enabled=function() return not MW.moving end},
+				{"maelstromLock","Lock the mark",function() command("maelstrom lock") end,enabled=function() return MW.moving==true end},
+			})
+			self:Text(p,"The game hides your buffs from addons in a fight, so the mark follows Lightning Bolt's own cast time. It shows; you cast. Other sounds: /hh maelstrom sound chime, proc or horn.")
+		end
 		self:Section(p,"Map pins and arrow")
 		for _,entry in ipairs({{"worldMapPins","World-map pins"},{"minimapPin","Minimap pin"}}) do
 			local key,text=entry[1],entry[2]

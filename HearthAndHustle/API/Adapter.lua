@@ -3038,3 +3038,85 @@ function API.ScreenNotice(text)
 	if type(RaidNotice_AddMessage) ~= "function" or not RaidWarningFrame or not ChatTypeInfo then return false end
 	return (pcall(RaidNotice_AddMessage, RaidWarningFrame, text, ChatTypeInfo["RAID_WARNING"] or { r = 1, g = 0.8, b = 0 }))
 end
+
+-------------------------------------------------------------------------------
+-- Instant Lightning Bolt alert (Modules/Maelstrom.lua). Three reads about the
+-- player's own spell, each checked against the 71346 generated docs:
+--   * C_Spell.GetSpellInfo(spell).castTime: no secret gate on the function or
+--     the field. Maelstrom Weapon shortens the cast; at five stacks it is 0.
+--   * C_SpellActivationOverlay.IsSpellOverlayed(spellID): no secret gate. The
+--     game's own "this spell is ready" glow.
+--   * C_UnitAuras.GetPlayerAuraBySpellID: SecretWhenUnitAuraRestricted. Read in
+--     combat only when C_Secrets.ShouldSpellAuraBeSecret says this one aura is
+--     not secret, because a hidden aura can look like "not on the player".
+-- None of the three has been seen in combat in the client. Every value is
+-- checked, and "could not read" is nil with a reason, never a guess.
+-------------------------------------------------------------------------------
+local issecrettable = (type(_G.issecrettable) == "function") and _G.issecrettable or function() return false end
+
+-- Seconds, or nil and why ("missing", "unknown", "secret", "invalid", "error").
+function API.GetSpellCastTime(spell)
+	if (type(spell) ~= "number" and type(spell) ~= "string") or not has(C_Spell, "GetSpellInfo") then return nil, "missing" end
+	local ok, seconds, why = pcall(function()
+		local info = C_Spell.GetSpellInfo(spell)
+		if info == nil then return nil, "unknown" end
+		if FP.issecret(info) or type(info) ~= "table" or issecrettable(info) then return nil, "secret" end
+		local ms = info.castTime
+		if FP.issecret(ms) then return nil, "secret" end
+		if not U.Finite(ms) or ms < 0 or ms > 60000 then return nil, "invalid" end
+		return ms / 1000
+	end)
+	if not ok then return nil, "error" end
+	return seconds, why
+end
+
+-- true = the game glows this spell, false = it does not, nil = it would not say.
+function API.SpellOverlayed(spellID)
+	if type(spellID) ~= "number" then return nil end
+	local fn = (has(C_SpellActivationOverlay, "IsSpellOverlayed") and C_SpellActivationOverlay.IsSpellOverlayed)
+		or (hasg("IsSpellOverlayed") and IsSpellOverlayed)
+	if not fn then return nil end
+	local ok, value = pcall(fn, spellID)
+	if not ok then return nil end
+	value = safe(value)
+	if type(value) == "boolean" then return value end
+	return nil
+end
+
+-- Stacks of one of the player's own buffs: a number (0 = not on the player), or
+-- nil and why. In combat it answers only for an aura Blizzard marks not secret.
+function API.PlayerAuraStacks(spellID)
+	if type(spellID) ~= "number" or not has(C_UnitAuras, "GetPlayerAuraBySpellID") then return nil, "missing" end
+	local hidden = API.InCombat()
+	if has(C_Secrets, "ShouldAurasBeSecret") then
+		local ok, secret = pcall(C_Secrets.ShouldAurasBeSecret)
+		hidden = (not ok) or secret ~= false
+	end
+	if hidden then
+		if not has(C_Secrets, "ShouldSpellAuraBeSecret") then return nil, "secret" end
+		local ok, secret = pcall(C_Secrets.ShouldSpellAuraBeSecret, spellID)
+		if not ok or secret ~= false then return nil, "secret" end
+	end
+	local ok, stacks, why = pcall(function()
+		local aura = C_UnitAuras.GetPlayerAuraBySpellID(spellID)
+		if aura == nil then return 0 end
+		if FP.issecret(aura) or type(aura) ~= "table" or issecrettable(aura) then return nil, "secret" end
+		local n = aura.applications
+		if FP.issecret(n) then return nil, "secret" end
+		if not U.Finite(n) or n < 0 or n > 255 then return nil, "invalid" end
+		return math.max(1, n)   -- a buff that does not stack reports 0 applications
+	end)
+	if not ok then return nil, "error" end
+	return stacks, why
+end
+
+-- Built-in game sounds only; no sound file ships with the addon.
+local PROC_SOUNDS = { chime = { "ALARM_CLOCK_WARNING_2", 12867 }, proc = { "UI_POWER_AURA_GENERIC", 23287 }, horn = { "RAID_WARNING", 8959 } }
+API.PROC_SOUNDS = { "chime", "proc", "horn" }
+function API.PlayProcAlert(kind)
+	local def = PROC_SOUNDS[kind]
+	if not def or not hasg("PlaySound") then return false end
+	local kit = (type(SOUNDKIT) == "table" and SOUNDKIT[def[1]]) or def[2]
+	local ok, played = pcall(PlaySound, kit, "Master")
+	return (ok and played) and true or false
+end
