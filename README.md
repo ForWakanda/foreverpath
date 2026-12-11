@@ -4,6 +4,15 @@ Quest GPS, route planner and data recorder for **World of Warcraft: Forever** (r
 
 It shows you where to go. You play. Nothing in here moves your character, targets, casts, loots or turns anything in — that is the line Blizzard draws and the line this addon stays behind.
 
+## Shaman: a mark and a sound when Lightning Bolt is instant (v0.37.0)
+
+Five stacks of Maelstrom Weapon make Lightning Bolt instant, and the only place the game shows it is a small number on a buff in the corner. On a shaman the addon now puts a large mark near the middle of the screen, **INSTANT LIGHTNING BOLT**, with one sound, the moment the cast becomes instant. The mark stays until the cast is spent.
+
+- **How it knows.** The game hides your buffs from addons while you fight. It does not hide your own spell's cast time, and Maelstrom Weapon shortens it: the mark goes up when Lightning Bolt's cast time reads zero. Two more signals back it up where the game offers them: the game's own glow on Lightning Bolt, and the buff itself where Blizzard marks it readable. An instant cast that did not come from a shortened one (a cooldown that makes one spell instant) shows the mark with "Cast it now" and no Maelstrom claim.
+- **It shows; you cast.** Nothing is cast, targeted or queued. The mark takes no clicks, so it cannot get between you and the fight.
+- **Not yet seen in a fight.** Blizzard's documentation places no restriction on these reads, and nothing here can run the game. `/hh maelstrom` says after the first fight whether the game answered: "cast time read N times, refused M times".
+- `/hh maelstrom test` shows a sample · `move` then `lock` to place it · `scale 1.5` · `sound chime|proc|horn|off` (three built-in game sounds, no sound file ships) · `on|off` · `reset`. The same switches are under **Display → Shaman: instant Lightning Bolt**. Other classes never see any of it.
+
 ## Rare hunt: the spawn places of a named creature as a round to ride (v0.36.0)
 
 `/hh hunt Broken Tooth` looks the creature up in the quest database and turns its recorded spawn places into a round:

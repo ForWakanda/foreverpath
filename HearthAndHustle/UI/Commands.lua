@@ -44,6 +44,7 @@ local function help()
 	p("  /hh enemies [on|off|alerts|sound|stealth|share|nameplates|list|stats|clear]   enemy watch: enemy players near you in the open world")
 	p("  /hh kos [name][: reason] | /hh ignore [name]   Kill On Sight and enemy ignore lists (no name = your target; 'list' shows them)")
 	p("  /hh sparkle [on|off]   quest item sparkles: keeps the game's own sparkle on quest items switched on")
+	p("  /hh maelstrom [on|off|sound on|off|chime|proc|horn|test|move|lock|scale n|reset]   shaman: a mark and a sound when Lightning Bolt is instant")
 	p("  /hh probe [on|off|now|dump]   beta diagnostic: which values are secret, and when")
 	p("  /hh partyexport | partyimport <string> | partysync")
 	p("  /hh debug | /hh reset data|char confirm")
@@ -305,6 +306,8 @@ function C:Handle(msg)
 		elseif cmd == "kos" then W:KosCommand(rest)
 		elseif cmd == "ignore" then W:IgnoreCommand(rest)
 		else W:Command(rest) end
+	elseif cmd == "maelstrom" or cmd == "mw" or cmd == "bolt" then
+		if FP.Maelstrom then FP.Maelstrom:Command(rest) else p("The instant Lightning Bolt alert arrives with this update: fully exit and restart the game once.") end
 	elseif cmd == "sparkle" or cmd == "sparkles" then
 		if FP.QuestSparkle then FP.QuestSparkle:Command(rest) else p("Quest item sparkles arrive with this update: fully exit and restart the game once.") end
 	elseif cmd == "probe" then

@@ -52,6 +52,7 @@ FP.defaults = {
 		enemyWatch = { enabled = true, alerts = true, sound = true, stealth = true, share = true, nameplateNotice = true },   -- enemy players nearby in the open world (/hh enemies)
 		questSparkle = { enabled = true },   -- keeps the game's sparkle on quest items switched on (/hh sparkle)
 		healer = { enabled = true, strip = true, water = 4 },   -- heal rank table and between-pull party check (/hh heal)
+		maelstrom = { enabled = true, sound = true, tone = "chime", scale = 1.0, x = 0, y = 150, point = "CENTER" },   -- shaman: the mark and sound when Lightning Bolt is instant (/hh maelstrom)
 		dungeonTips = { enabled = true, locked = false, scale = 1.0, x = 30, y = -420, point = "TOPLEFT" },   -- the card of what to use where inside a dungeon (/hh tips)
 	},
 	data = {
@@ -67,6 +68,7 @@ FP.defaults = {
 	questSparkle = {},   -- whether the sparkle setting was switched on by this addon, and the last look
 	healer = { seen = {}, tooltip = {} },   -- which party reads answered and where; tooltip amounts against bonus healing (read after a session)
 	hunt = { counts = {}, uids = {} },   -- rare hunt receipts (read after a session): how the hunted creature was seen, whether creature GUIDs and names were readable in the open world, and which zone-copy values turned up (is the layer reading real on Forever?)
+	maelstrom = { counts = {}, steps = {} },   -- instant Lightning Bolt alert receipts (read after a session): whether the cast time, the buff and the glow answered in combat, which cast times were seen, what raised the alert
 	dungeonTips = { encounters = {}, subzones = {}, counts = {} },   -- what the game calls a boss fight or a room inside a dungeon, and what moved the tips card (read after a session; the card's boss and room names are written from it)
 }
 

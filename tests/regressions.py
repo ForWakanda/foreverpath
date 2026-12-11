@@ -4001,6 +4001,17 @@ for name, (preload, body) in nameplate_cases(HUB).items():
         failed += 1
         print("  " + (result.stderr.splitlines() or ["no error output"])[0])
 
+# Instant Lightning Bolt alert: the class and the spell reads exist before login.
+from maelstrom import cases as maelstrom_cases
+for name, (preload, body) in maelstrom_cases(HUB).items():
+    boot = BOOT.replace('if not HearthAndHustleDB and not ForeverPathDB then', preload + 'if not HearthAndHustleDB and not ForeverPathDB then')
+    assert boot != BOOT, "the preload was not placed"
+    result = subprocess.run([LUA, "-"], input=boot + body + '\nassert(#FP.db.errors == 0, "unexpected stored addon errors: "..tostring(FP.db.errors[1] and FP.db.errors[1].err))\n', text=True, capture_output=True)
+    print(("FAIL " if result.returncode else "PASS ") + name)
+    if result.returncode:
+        failed += 1
+        print("  " + (result.stderr.splitlines() or ["no error output"])[0])
+
 # Review transition cases use preloads to exercise persisted state after reload.
 from review_fixes import REVIEW_FIX_CASES
 for name, (preload, body) in REVIEW_FIX_CASES.items():
@@ -4211,5 +4222,5 @@ for scenario in ("missing_toc_file", "compiler_failure", "deploy_bypass"):
         if not passed:
             failed += 1
 
-print(f"{failed} failed / {len(CASES) + 14 + len(RENAME_CASES) + len(BAR_CASES) + len(SPARKLE_CASES) + len(ENEMY_CASES) + len(REVIEW_FIX_CASES) + len(nearby_retired_cases()) + 1} preflight regressions")
+print(f"{failed} failed / {len(CASES) + 14 + len(RENAME_CASES) + len(BAR_CASES) + len(SPARKLE_CASES) + len(ENEMY_CASES) + len(REVIEW_FIX_CASES) + len(nearby_retired_cases()) + len(maelstrom_cases(HUB)) + 1} preflight regressions")
 raise SystemExit(1 if failed else 0)
