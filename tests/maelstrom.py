@@ -108,6 +108,7 @@ assert(said("refused every read in combat")==1)
 '''),
         'maelstrom_alert_reads_the_rank_in_use_by_name_when_the_spellbook_is_silent': (SHAMAN + 'C_SpellBook=nil\nIsSpellKnown=nil\n', HELPERS + r'''
 assert(MW:Bolt()=="Lightning Bolt", tostring(MW:Bolt()))
+assert(not MW:Resting() and DB.swift[1]==nil, "a spellbook that would not say does not rest the alert")
 fight(true);stacks(4);assert(not up());stacks(5)
 assert(up() and M.mw.asked.cast=="Lightning Bolt" and DB.lastAlert.source=="cast")
 -- a newly trained rank is picked up
@@ -146,6 +147,29 @@ check("maelstromEnabled",false);assert(FP.settings.maelstrom.enabled==false)
 check("maelstromEnabled",true);check("maelstromSound",false);assert(FP.settings.maelstrom.sound==false and FP.settings.maelstrom.tone=="horn")
 click("maelstromMove");assert(MW.moving and up());H:Refresh();click("maelstromLock");assert(not MW.moving and not up())
 cmd("mw");assert(said("Instant Lightning Bolt alert on")>=1)
+'''),
+        'maelstrom_alert_rests_in_a_spec_that_has_natures_swiftness': (SHAMAN + 'M.mw.known[16188]=true\nM.specGroup=2\n', HELPERS + r'''
+-- the healing spec: Nature's Swiftness is in the spellbook, so an instant Lightning Bolt is the player's own button
+fight(true);for n=1,5 do stacks(n) end;M.RunTimers(2)
+assert(not up() and sounds()==0 and not DB.counts.castCombat and not MW.ticking, "resting: no mark, no sound, no look, no timer")
+M.mw.stacks=0;M.mw.instant=true;stacks(0);assert(not up() and sounds()==0, "Nature's Swiftness pressed")
+M.mw.instant=false
+assert(DB.swift[2]==true)
+cmd("maelstrom");assert(said("Resting in this spec")==1)
+cmd("maelstrom test");assert(up(), "the sample still shows, to place the mark from any spec");M.RunTimers(4.1);assert(not up())
+local heard=sounds()
+fight(false)
+-- the other spec: the talent leaves the spellbook, the alert wakes
+M.mw.known[16188]=nil;M.specGroup=1;M.FireEvent("ACTIVE_TALENT_GROUP_CHANGED");M.FireEvent("SPELLS_CHANGED");M.RunTimers(0.2)
+assert(DB.swift[1]==false)
+fight(true);stacks(4);assert(not up());stacks(5)
+assert(up() and sounds()==heard+1 and MW.sub:GetText()=="Maelstrom Weapon x5")
+M.Chat()[#M.Chat()+1]="";cmd("maelstrom");assert(said("Resting in this spec")==1, "not said in the Maelstrom spec")
+-- back to the healing spec with the mark up: it goes
+fight(false);M.mw.known[16188]=true;M.specGroup=2;M.FireEvent("ACTIVE_TALENT_GROUP_CHANGED");assert(not up(), "gone at the spec change itself")
+M.RunTimers(0.4);assert(not up() and not MW.ticking, "and the last pending look ends the timer")
+-- switched off entirely, the status does not talk about resting
+cmd("maelstrom off");cmd("maelstrom");assert(said("Resting in this spec")==1)
 '''),
         'maelstrom_alert_is_for_shamans_only': ('M.class="MAGE"\n' + SHAMAN.replace('M.class="SHAMAN"\n', ''), hub + HELPERS + r'''
 assert(MW.shaman==false and not MW.auraFrame)

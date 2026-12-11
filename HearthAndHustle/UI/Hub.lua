@@ -663,7 +663,7 @@ function H:BuildPage(key)
 				{"maelstromMove","Move the mark",function() command("maelstrom move") end,enabled=function() return not MW.moving end},
 				{"maelstromLock","Lock the mark",function() command("maelstrom lock") end,enabled=function() return MW.moving==true end},
 			})
-			self:Text(p,"The game hides your buffs from addons in a fight, so the mark follows Lightning Bolt's own cast time. It shows; you cast. Other sounds: /hh maelstrom sound chime, proc or horn.")
+			self:Text(p,"The game hides your buffs from addons in a fight, so the mark follows Lightning Bolt's own cast time. It shows; you cast. It rests in a spec that has Nature's Swiftness. Other sounds: /hh maelstrom sound chime, proc or horn.")
 		end
 		self:Section(p,"Map pins and arrow")
 		for _,entry in ipairs({{"worldMapPins","World-map pins"},{"minimapPin","Minimap pin"}}) do
