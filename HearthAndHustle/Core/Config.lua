@@ -68,7 +68,7 @@ FP.defaults = {
 	questSparkle = {},   -- whether the sparkle setting was switched on by this addon, and the last look
 	healer = { seen = {}, tooltip = {} },   -- which party reads answered and where; tooltip amounts against bonus healing (read after a session)
 	hunt = { counts = {}, uids = {} },   -- rare hunt receipts (read after a session): how the hunted creature was seen, whether creature GUIDs and names were readable in the open world, and which zone-copy values turned up (is the layer reading real on Forever?)
-	maelstrom = { counts = {}, steps = {} },   -- instant Lightning Bolt alert receipts (read after a session): whether the cast time, the buff and the glow answered in combat, which cast times were seen, what raised the alert
+	maelstrom = { counts = {}, steps = {}, swift = {} },   -- instant Lightning Bolt alert receipts (read after a session): whether the cast time, the buff and the glow answered in combat, which cast times were seen, what raised the alert, and per spec group whether Nature's Swiftness was known (the alert rests there)
 	dungeonTips = { encounters = {}, subzones = {}, counts = {} },   -- what the game calls a boss fight or a room inside a dungeon, and what moved the tips card (read after a session; the card's boss and room names are written from it)
 }
 

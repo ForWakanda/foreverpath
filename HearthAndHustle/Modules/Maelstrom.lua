@@ -20,6 +20,7 @@ local MW = FP:NewModule("Maelstrom")
 MW.BOLT  = { 403, 529, 548, 915, 943, 6041, 10391, 10392, 15207, 15208 }   -- Lightning Bolt ranks 1-10 (Classic spell ids)
 MW.AURAS = { 53817 }   -- the Maelstrom Weapon buff (Classic id; not confirmed on Forever)
 MW.FULL  = 5
+MW.SWIFT = 16188   -- Nature's Swiftness (on the owner's healing-spec bar in the client save of 2026-12-06; Stormstrike 17364 on the other)
 
 local POLL      = 0.3    -- seconds between looks while fighting or while the mark is up
 local SETTLE    = 0.15   -- a second look after an event: the cast time can follow the buff
@@ -34,7 +35,20 @@ local function store() return FP.db.maelstrom end
 local function bump(key) local c = store().counts; c[key] = (c[key] or 0) + 1 end
 
 function MW:IsShaman() return API.GetCharInfo().class == "SHAMAN" end
-function MW:Active() return (FP.dbReady and self.shaman and s().enabled) and true or false end
+
+-- A spec that has Nature's Swiftness is the healing or caster spec, not the
+-- Maelstrom Weapon one (owner, 2026-12-10): the alert rests there. Only a
+-- spellbook that says "known" rests it; "would not say" does not.
+function MW:Resting()
+	local known = API.KnowsSpell(self.SWIFT)
+	if FP.dbReady and known ~= self.swiftSeen then
+		self.swiftSeen = known
+		store().swift[API.ActiveSpecGroup() or 0] = (known == nil) and "unknown" or known
+	end
+	return known == true
+end
+
+function MW:Active() return (FP.dbReady and self.shaman and s().enabled and not self:Resting()) and true or false end
 
 -- The highest Lightning Bolt rank the character knows; its name if the
 -- spellbook would not say (a name asks the game for the rank in use).
@@ -246,7 +260,7 @@ function MW:OnEnable()
 	if not self.shaman then return end
 	local poke = function() MW:Poke() end
 	for _, event in ipairs({ "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", "SPELL_ACTIVATION_OVERLAY_GLOW_HIDE",
-		"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD" }) do
+		"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "ACTIVE_TALENT_GROUP_CHANGED" }) do
 		FP:RegisterEvent(event, poke)
 	end
 	FP:RegisterEvent("SPELLS_CHANGED", function() MW.bolt = nil; MW:Poke() end)
@@ -267,6 +281,9 @@ function MW:Lines()
 	end
 	local set, c = s(), store().counts
 	out[1] = "Instant Lightning Bolt alert " .. (set.enabled and "on" or "off") .. " · sound " .. (set.sound and set.tone or "off")
+	if set.enabled and self:Resting() then
+		out[#out + 1] = "  Resting in this spec: it has Nature's Swiftness, so it is not your Maelstrom Weapon spec."
+	end
 	local r = self:Read()
 	local now
 	if not self:Bolt() then now = "this character does not know Lightning Bolt yet"
@@ -274,15 +291,15 @@ function MW:Lines()
 	elseif r.cast then now = string.format("%.1f s", r.cast)
 	elseif r.castWhy == "secret" then now = "the game hides it right now"
 	else now = "the game would not say" end
-	out[2] = "  Lightning Bolt cast time now: " .. now
+	out[#out + 1] = "  Lightning Bolt cast time now: " .. now
 	local read, hidden = c.castCombat or 0, (c.castSecret or 0) + (c.castNone or 0)
 	if read + hidden == 0 then
-		out[3] = "  Not tried in a fight yet: whether the game lets an addon read this in combat shows after the first fight."
+		out[#out + 1] = "  Not tried in a fight yet: whether the game lets an addon read this in combat shows after the first fight."
 	else
-		out[3] = string.format("  In fights so far: cast time read %d times, refused %d times · alerts %d (cast time %d, buff %d, glow %d)",
+		out[#out + 1] = string.format("  In fights so far: cast time read %d times, refused %d times · alerts %d (cast time %d, buff %d, glow %d)",
 			read, hidden, c.alerts or 0, c["by:cast"] or 0, c["by:aura"] or 0, c["by:glow"] or 0)
 		if read == 0 and (c.alerts or 0) == 0 then
-			out[4] = "  " .. FP.RED .. "The game has refused every read in combat so far: the alert cannot work on this client as built.|r"
+			out[#out + 1] = "  " .. FP.RED .. "The game has refused every read in combat so far: the alert cannot work on this client as built.|r"
 		end
 	end
 	return out

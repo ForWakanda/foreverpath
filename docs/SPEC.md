@@ -763,7 +763,9 @@ Owner's report: "trying to find best in slot 2 hander weapons for my windfury sh
 - Receipts `HearthAndHustleDB.maelstrom`: `counts` (`castCombat`, `castSecret`, `castNone`, `auraCombat`, `glowCombat`, `alerts`, `by:cast|aura|glow`, `sound`, `soundSilent`), `castWhy`, `steps` (distinct cast times in ms seen in combat, at most 16: 2500/2000/1500/1000/500/0 would mean a stack counter can be built from the cast time alone), `auraMax`, `lastAlert`.
 - This is a display of the player's own spell state, the same thing the game's own spell alert does; it makes no decision and presses nothing. It is the first in-combat alert in the addon: no health, mana, debuff or cooldown read was added, and those stay impossible.
 
-**Validation.** 463 regressions (5 new, `tests/maelstrom.py`); 18 of 18 mutation controls caught. Mock-tested only.
+- **v0.37.1 (2026-12-10, owner, same evening, before v0.37.0 was installed):** "if natures swiftness is an active available ability, then im not enhancement and not worried about insta lightning bolts" → the alert rests while `C_SpellBook.IsSpellKnown(16188)` is true: no mark, no sound, no reads, no timer; the sample and move mode still work. Only "known" rests it; a spellbook that would not say does not. Re-asked at every look and on `ACTIVE_TALENT_GROUP_CHANGED` / `SPELLS_CHANGED`. Spell id from the owner's client save of 2026-12-06 (`HearthAndHustleCharDB.barGuard.specs`): spec group 2 has 16188 on slot 1 and the heals on 2-4; group 1 has Stormstrike 17364 on slot 1 and Lightning Bolt 15208 on slot 5 (so Classic spell ids hold on Forever for these). Not established: that `IsSpellKnown(16188)` turns false in the other spec on Forever. Receipt `HearthAndHustleDB.maelstrom.swift[specGroup]` = true / false / "unknown"; if group 1 reads true, the alert never fires and this rule must go.
+
+**Validation.** 464 regressions (6 new, `tests/maelstrom.py`); 23 of 23 mutation controls caught. Mock-tested only.
 
 ### Rare hunt: a named creature's spawn places as a round — v0.36.0 (2026-12-06, Claude)
 
