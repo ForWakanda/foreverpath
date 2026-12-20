@@ -34,6 +34,7 @@ local function help()
 	p("  /hh record on|off | /hh status | /hh apicheck | /hh selftest | /hh export")
 	p("  /hh record dataset on|off   also keep the research dataset (creatures, loot, vendors, progress log); large save file")
 	p("  /hh pvp [status|track|spells|lock|reset|scale n|on|off]   PvP HUD: your CC/lockout timers with DR estimates, battleground objectives, enemies seen")
+	p("  /hh find [service, item or name]   arrow to the nearest trainer, innkeeper, mailbox, anvil, forge … or vendor of an item, e.g. /hh find weapon master, /hh find flash powder")
 	p("  /hh hunt <creature name> | hunt [next|again|pause|resume|stop|sound on|off|layers on|off]   rare hunt: its recorded spawn places on the map and minimap, the arrow walks them as a round, an alert when it shows up")
 	p("  /hh rare [status|scan|notup|runs|list|add|rm|instance|show|hide|auto|on|off]   dungeon rare watch (Scarlet Monastery: Azshir, Ironspine, Fallen Champion)")
 	p("  /hh vendor [on|off|tooltip on|off|rewards on|off|junk]   merchant strip (sell grays / repair on click), tooltip + quest reward vendor value")
@@ -292,6 +293,8 @@ function C:Handle(msg)
 	elseif cmd == "audio" then p("Custom Hunter sounds have been removed.")
 	elseif cmd == "pvp" then FP.PvP:Command(rest)
 	elseif cmd == "rare" then FP.RareWatch:Command(rest)
+	elseif cmd == "find" then
+		if FP.Finder then FP.Finder:Command(rest) else p("Find NPCs arrives with this update: fully exit and restart the game once.") end
 	elseif cmd == "hunt" then
 		if FP.Hunt then FP.Hunt:Command(rest) else p("The rare hunt arrives with this update: fully exit and restart the game once.") end
 	elseif cmd == "vendor" then FP.Vendor:Command(rest)

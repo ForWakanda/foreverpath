@@ -44,6 +44,7 @@ FP.defaults = {
 		pvp = { enabled = true, share = true, trackFlag = false, locked = false, scale = 1.0, x = 30, y = 120, point = "LEFT" },
 		rare = { enabled = true, share = true, sound = true, locked = false, scale = 1.0, x = 0, y = -200, point = "TOP" },   -- dungeon rare watch (/hh rare)
 		hunt = { sound = true, layers = true },   -- rare hunt in the open world (/hh hunt): alert sound; start a new round when the layer changes
+		finder = { faction = true, zone = false },   -- nearest trainer, innkeeper, mailbox … (/hh find): list filters
 		vendor = { enabled = true, tooltipPrice = true, rewardValues = true },   -- merchant strip, tooltip value, quest reward value (/hh vendor)
 		bar = { shown = true, locked = false, scale = 1.0, x = 0, y = -4, point = "TOP", fps = true },   -- status line (/hh bar)
 		reminders = { enabled = true, buffs = true, durability = 20, ammo = 200 },   -- out-of-combat reminders (/hh remind)
@@ -136,6 +137,14 @@ local function count(t) local n = 0; for _ in pairs(type(t) == "table" and t or 
 function FP.SlimSave(db)
 	local data, removed = db.data, {}
 	local function note(key, n) if n and n > 0 then removed[key] = (removed[key] or 0) + n end end
+	-- what a merchant was seen selling moves to the merchant: Find NPCs reads it
+	for id, v in pairs(type(data.vendors) == "table" and data.vendors or {}) do
+		local n = data.npcs[id]
+		if type(n) == "table" and type(v) == "table" and type(v.items) == "table" and next(v.items) then
+			n.sells = {}
+			for item in pairs(v.items) do n.sells[item] = true end
+		end
+	end
 	for _, key in ipairs({ "creatures", "objects", "items", "vendors", "zones", "binds", "recipes", "progress", "deaths", "lootObservations" }) do
 		note(key, count(data[key]))
 		data[key] = {}

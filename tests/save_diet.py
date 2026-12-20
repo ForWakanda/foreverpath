@@ -35,6 +35,7 @@ HearthAndHustleDB={version=2,
    [3446]={n="Mankrik",pos={pt(.5)},flags={quest=true},gossip={"A","B"},first=1,last=2},
    [3447]={n="Named by a quest only",pos={pt(.52)},flags={},first=1,last=2},
    [3704]={n="Flagged trainer",pos={pt(.48)},flags={trainer=true},first=1,last=2},
+   [3881]={n="Innkeeper",pos={pt(.51)},flags={vendor=true},first=1,last=2},
    [7777]={n="Only looked at",pos={pt(.7)},flags={},first=1,last=2},
   },
   trainers={[3704]={n="Mahani",services={a={name="Bandage"}}}},
@@ -84,6 +85,8 @@ assert(d.quests[9002] and count(d.quests)==2)
 -- NPCs: spoken to, or named by a quest; never the ones only looked at. Gossip lines go.
 assert(d.npcs[3446] and d.npcs[3446].gossip==nil and d.npcs[3446].pos[1].x==.5)
 assert(d.npcs[3447] and d.npcs[3704] and d.npcs[7777]==nil)
+-- the stock a merchant was seen with moves to the merchant (Find NPCs reads it), ids only
+assert(next(d.vendors)==nil and d.npcs[3881].sells[159]==true and count(d.npcs[3881].sells)==1 and d.npcs[3446].sells==nil)
 -- untouched: trainers, flight points, the old PvP roster, characters
 assert(d.trainers[3704].services.a.name=="Bandage" and d.taxi.nodes[25].x==.55 and d.taxi.edges["25>23"].cost==110)
 assert(d.pvp.players.Noblewarrior.seen==2 and d.chars["Tester-Realm"].class=="SHAMAN")
@@ -184,7 +187,11 @@ assert(count(d.creatures)==0 and #d.progress==0 and #d.deaths==0 and count(d.ven
 -- what the route reads is still recorded: the giver, where it stood, and where the objective moved
 local q=d.quests[9101]
 assert(q and q.t=="Diet quest" and q.givers[3446] and q.gpos and q.gpos.m and q.log==nil)
-assert(d.npcs[3446] and d.npcs[3446].flags.quest and d.npcs[5555]==nil and d.npcs[3881]==nil)
+assert(d.npcs[3446] and d.npcs[3446].flags.quest and d.npcs[5555]==nil)
+-- of the merchant who, where and the item ids on sale, which Find NPCs reads: prices are research data (count(d.vendors)==0 above)
+assert(d.npcs[3881] and d.npcs[3881].flags.vendor and #d.npcs[3881].pos==1)
+local metHere;for _,row in ipairs(FP.Finder:Rows({service="vendor"})) do if row.key==3881 then metHere=row.point.met end end
+assert(metHere, "Find NPCs must show the merchant where the player met them")
 assert(q.obj[1].pos and #q.obj[1].pos==1, "the objective area must still be folded into the quest")
 local key=FP.Recorder.char
 assert(#d.xp[key]==1)

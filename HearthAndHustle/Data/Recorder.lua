@@ -3,10 +3,10 @@
 -- Read-only observation of permitted API data; nothing here performs actions.
 --
 -- Two levels (v0.28.0). "record" keeps what a feature reads back: quest
--- givers, turn-ins and objective areas (route fallback), the NPCs spoken to,
--- trainers, flight points and the last hours of XP samples. "recordDataset"
+-- givers, turn-ins and objective areas (route fallback), the NPCs spoken to
+-- (who and where, and which items a merchant sells: Find NPCs), trainers, flight points and the last hours of XP samples. "recordDataset"
 -- adds the research dataset no feature reads (creature sightings, kills, loot,
--- vendors, zones, the progress and death logs, recipes); it is off by default
+-- vendor prices, zones, the progress and death logs, recipes); it is off by default
 -- because it grows the SavedVariables file by megabytes.
 local ADDON, FP = ...
 local U, API = FP.Util, FP.API
@@ -810,12 +810,24 @@ for _, method in ipairs({ "OnGossip", "OnQuestDetail", "OnQuestAccepted", "OnQue
 		if recording() then return fn(self, ...) end
 	end
 end
--- The research dataset: observations no feature of the addon reads back.
+-- The research dataset: observations no feature of the addon reads back. Of a
+-- merchant or innkeeper, Find NPCs reads who it is, where, and the item ids on
+-- sale (npcs[id].sells): that much is kept at both levels.
+local function noteStock()
+	local n = lastNPC and data.npcs[lastNPC.id]
+	local items = n and API.GetMerchantItems() or {}
+	if #items == 0 then return end
+	n.sells = {}
+	for _, it in ipairs(items) do n.sells[it.itemID] = true end
+end
+local met = { OnMerchant = "vendor", OnBinder = "inn" }
 for _, method in ipairs({ "OnUnit", "OnTargetDied", "OnUnitDied", "OnLoot", "OnMerchant", "OnBinder",
 	"OnXPMessage", "OnDeath", "OnZone" }) do
 	local fn = R[method]
 	R[method] = function(self, ...)
-		if dataset() then return fn(self, ...) end
+		if dataset() then fn(self, ...)
+		elseif met[method] and recording() then captureNPC(met[method]) end
+		if method == "OnMerchant" and recording() then noteStock() end
 	end
 end
 
