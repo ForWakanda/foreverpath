@@ -4,6 +4,19 @@ Quest GPS, route planner and data recorder for **World of Warcraft: Forever** (r
 
 It shows you where to go. You play. Nothing in here moves your character, targets, casts, loots or turns anything in — that is the line Blizzard draws and the line this addon stays behind.
 
+## Find NPCs: the nearest trainer, innkeeper, mailbox or vendor of an item (v0.38.0)
+
+Open **Find NPCs** in the control window (or type `/hh find`) and click a service: the arrow goes to the nearest one for your faction, and the next few are listed.
+
+- **One button each:** mailbox, innkeeper, flight master, repair, merchant, bank, auction house, stable master, spirit healer, battlemaster, meeting stone, your class trainer, weapon master, riding trainer (and pet trainer for hunters), plus all twelve professions.
+- **Places to craft:** the nearest anvil, forge, cooking fire, moonwell or alchemy lab, e.g. `/hh find anvil`, `/hh find smelter`, `/hh find campfire`. Those in the other faction's towns are left out, and one with nobody around says "no town there": expect monsters. Alchemy labs, the Black Forge and the Black Anvil are in dungeons, so the arrow goes to the entrance.
+- **Tools:** one button each for the nearest vendor of a mining pick, blacksmith hammer, skinning knife, fishing pole, and flint and tinder.
+- **Who sells it:** search an item, e.g. `ice cold milk` or `flash powder`, and get the nearest vendor that has it, not just any merchant. `/hh find flash powder` does it from chat, also with a shift-clicked item. When several items match (`apples`), or a word only starts like yours, it lists them, leaves the arrow alone and you choose. `ink` finds Engineer's Ink, not Pink Dye, and an item comes before its recipe; **All who sell it** shows every vendor of the selected one. This needs the QuestieDB addon; the shops you open with recording on are added to it. Stock can differ, and holiday vendors are only there in season.
+- **Search** people by name or title, e.g. `leather armor`, with **Only my faction** and **Only this zone**. Select a row and click **Guide to selected**.
+- **From chat or a macro:** `/hh find weapon master`, `/hh find tailoring`, `/hh find inn`, `/hh find <name>`. A new search replaces the last one; your own waypoints stay.
+- **The list** holds about 1,800 NPCs and objects, including new ones on Forever. They are reference places and straight-line distances, not a live scan. With recording on, a trainer, merchant, innkeeper or flight master you talk to is shown where you met them, and one the list lacks is added.
+- With QuestieDB installed its places are used first. It knows vendors, not drops or crafted items, and not monsters (`/hh hunt`) or quests. NPC and item names are English. Mock-tested; not yet seen in game.
+
 ## Shaman: a mark and a sound when Lightning Bolt is instant (v0.37.1)
 
 Five stacks of Maelstrom Weapon make Lightning Bolt instant, and the only place the game shows it is a small number on a buff in the corner. On a shaman the addon now puts a large mark near the middle of the screen, **INSTANT LIGHTNING BOLT**, with one sound, the moment the cast becomes instant. The mark stays until the cast is spent.
@@ -508,7 +521,7 @@ In-game verification pending (mock-tested only): that `UnitClassification` reall
 
 ## Commands
 
-`/hh help` prints them. `/way 45.4 70.4` points to those coordinates in your current zone; add an optional title, e.g. `/way 45.4 70.4 Quest cave`. `/way` is a shortcut for `/hh way`, including `here`, `list`, `next`, `clear`, and `rm <id>`. Waypoint coordinates always use percentages (0–100); three numeric arguments mean map ID, x%, y% (e.g. `/way 1413 45.4 70.4`). If another addon owns `/way`, use `/hh way` explicitly. Short version: `/hh` panel · `/hh vendor` · `/hh bar` · `/hh remind` · `/hh trainer` · `/hh next` · `/hh goto <quest>` · `/way x y [title]` · `/hh way here` · `/hh arrow lock|flip|scale n|reset` · `/hh prof` · `/hh hunt <creature>` · `/hh rare` · `/hh status` · `/hh apicheck` · `/hh selftest` · `/hh record on|off`.
+`/hh help` prints them. `/way 45.4 70.4` points to those coordinates in your current zone; add an optional title, e.g. `/way 45.4 70.4 Quest cave`. `/way` is a shortcut for `/hh way`, including `here`, `list`, `next`, `clear`, and `rm <id>`. Waypoint coordinates always use percentages (0–100); three numeric arguments mean map ID, x%, y% (e.g. `/way 1413 45.4 70.4`). If another addon owns `/way`, use `/hh way` explicitly. Short version: `/hh` panel · `/hh vendor` · `/hh bar` · `/hh remind` · `/hh trainer` · `/hh next` · `/hh goto <quest>` · `/hh find <service, item or name>` · `/way x y [title]` · `/hh way here` · `/hh arrow lock|flip|scale n|reset` · `/hh prof` · `/hh hunt <creature>` · `/hh rare` · `/hh status` · `/hh apicheck` · `/hh selftest` · `/hh record on|off`.
 
 ## Getting the data out
 

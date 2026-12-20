@@ -3428,6 +3428,8 @@ from gear_live import cases as gear_live_cases
 CASES.update(gear_live_cases(HUB))
 from rare_hunt import cases as rare_hunt_cases
 CASES.update(rare_hunt_cases(HUB))
+from npc_finder import cases as npc_finder_cases
+CASES.update(npc_finder_cases(HUB))
 
 failed = 0
 for name, body in CASES.items():

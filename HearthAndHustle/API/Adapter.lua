@@ -882,6 +882,86 @@ function API.GetCreaturePlaces(id)
 	return ok and result or nil
 end
 
+-------------------------------------------------------------------------------
+-- Who sells an item (Find NPCs, /hh find). The quest database's vendor lists.
+-------------------------------------------------------------------------------
+-- The items a vendor is listed for, read in steps: 24,144 items in QuestieDB
+-- 1.1.15. state.rows = { {id=,name=}, ... }; state.done when finished.
+function API.ScanSoldItems(state, budget)
+	state = state or { i = 0, rows = {} }
+	if state.done then return state end
+	if not API.QuestDatabaseStatus() then state.done, state.unavailable = true, true; return state end
+	local item = LibQuestieDB.Item
+	if not state.ids then
+		local ok, ids
+		if type(item.GetAllIds) == "function" then ok, ids = pcall(item.GetAllIds) end
+		if not ok or type(ids) ~= "table" then state.done, state.unavailable = true, true; return state end
+		state.ids = ids
+	end
+	local stop = math.min(#state.ids, state.i + math.max(1, budget or 1000))
+	for i = state.i + 1, stop do
+		local id = state.ids[i]
+		local ok, sellers = pcall(item.Get, id, "vendors")
+		if ok and type(sellers) == "table" and #sellers > 0 then
+			local named, name = pcall(item.Get, id, "name")
+			if named and type(name) == "string" and name ~= "" then state.rows[#state.rows + 1] = { id = id, name = name } end
+		end
+	end
+	state.i = stop
+	if stop >= #state.ids then state.done, state.ids = true, nil end
+	return state
+end
+
+-- The creature ids listed as selling an item, and the item's name.
+function API.GetItemSellers(id)
+	local out = {}
+	if not U.Finite(id) or not API.QuestDatabaseStatus() then return out end
+	local ok, name = pcall(LibQuestieDB.Item.Get, id, "name")
+	local listed, sellers = pcall(LibQuestieDB.Item.Get, id, "vendors")
+	for i, npc in ipairs(listed and type(sellers) == "table" and sellers or {}) do
+		if i > 512 then break end
+		if U.Finite(npc) then out[#out + 1] = npc end
+	end
+	return out, ok and type(name) == "string" and name or nil
+end
+
+-- A creature's words for a list of people: title ("Poison Vendor") and the
+-- factions it serves ("A", "H", "AH"; nil when the database does not say).
+function API.GetCreatureTitle(id)
+	if not U.Finite(id) or id <= 0 or not API.QuestDatabaseStatus() then return nil end
+	local ok, title = pcall(LibQuestieDB.Npc.Get, id, "subName")
+	local known, fac = pcall(LibQuestieDB.Npc.Get, id, "friendlyToFaction")
+	return ok and type(title) == "string" and title ~= "" and title or nil, known and type(fac) == "string" and fac or nil
+end
+
+-- Where the objects with these names stand (Find NPCs: anvils, forges, fires).
+-- wanted: { ["Anvil"] = key, ... }. Returns { {key=,name=,mapID=,x=,y=,inside=}, ... };
+-- `inside` is the dungeon whose entrance the place is. Battleground areas are left
+-- out. One pass over the names (7,567 objects in QuestieDB 1.1.15); nil without it.
+local BATTLEGROUND_AREAS = { [2597] = true, [3277] = true, [3358] = true }
+function API.FindObjectPlaces(wanted)
+	if not API.QuestDatabaseStatus() then return nil end
+	local ok, out = pcall(function()
+		local db, list = LibQuestieDB, {}
+		local maps = referenceZones(db)
+		if not maps or type(db.Object.GetAllIds) ~= "function" then return nil end
+		for _, id in ipairs(db.Object.GetAllIds()) do
+			local name = db.Object.Get(id, "name")
+			local key = type(name) == "string" and wanted[name]
+			local spawns = key and db.Object.Get(id, "spawns")
+			if type(spawns) == "table" then
+				local outdoor = {}
+				for area, coords in pairs(spawns) do if not BATTLEGROUND_AREAS[area] then outdoor[area] = coords end end
+				for _, p in ipairs(referencePoints(db, maps, outdoor, name, id, "object")) do
+					list[#list + 1] = { key = key, name = name, mapID = p.mapID, x = p.x, y = p.y, inside = p.entrance and p.dungeonName or nil }
+				end
+			end
+		end
+		return list
+	end)
+	return ok and out or nil
+end
+
 -- What the quest asks for, as the reference words it. One read, on demand.
 function API.GetQuestAskText(id)
 	if not U.Finite(id) or id<=0 or not API.QuestDatabaseStatus() then return nil end

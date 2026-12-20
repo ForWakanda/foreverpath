@@ -10,6 +10,7 @@ local SECTIONS = {
 	{"gear", "Best in slot", "Find gear by slot, compare stats and plan your next upgrade."},
 	{"dungeons", "Dungeons", "Entrance guidance, quest preparation and pickup routes."},
 	{"navigation", "Navigation", "Choose your next quest or resume your route."},
+	{"npcs", "Find NPCs", "The nearest trainer, innkeeper, mailbox or vendor of an item."},
 	{"trip", "Trip plan", "Your whole quest log as stops, zone by zone, with the sea crossings."},
 	{"locations", "Quest locations", "Find quest targets, inspect known locations and show them on the map."},
 	{"rewards", "Quest rewards", "Compare reward items, equipped gear, and vendor values."},
@@ -88,7 +89,7 @@ function H:Create()
 		if not section.when or section.when() then visible[#visible+1] = section end
 	end
 	self.sections = visible
-	local step = #visible>16 and 26 or 28
+	local step = #visible>17 and 25 or #visible>16 and 26 or 28
 	for i,section in ipairs(visible) do
 		local key = section[1]
 		self.nav[key] = button(f,section[2],16,-78-(i-1)*step,142,function() self:Select(key) end)
@@ -333,6 +334,8 @@ function H:BuildPage(key)
 			{"tipsNewRun","Start the run over",function() command("tips newrun") end,enabled=function() return DT:Active()~=nil end},
 		})
 		self:Text(p,"The card shows the stop you are at: what to do there (Do), what the enemies do (Watch), and for a shaman one totem per element with the reason. Hover a line for the long version. Step with the arrows on the card, or put /hh tips next on a button. A boss pull or kill moves the card when the game announces the fight. Dire Maul, Stratholme and Blackrock Spire hold several runs under one name: click the card's Wing line for yours. Inside a dungeon the game hides enemy names, casts and debuffs from addons, so the card is a note to read before the pull: it cannot react to what a creature does, and it never casts or places anything.")
+	elseif key=="npcs" then
+		FP.FinderPanel:Build(self,p)
 	elseif key=="locations" then
 		FP.QuestLocationPanel:Build(self,p)
 	elseif key=="rewards" then
@@ -727,8 +730,10 @@ function H:Section(p,text)
 	p.y=p.y+10; label(p.body,text,0,-p.y,W,"GameFontNormal"); p.y=p.y+28
 end
 
-function H:Actions(p,defs)
-	local width=(W-(#defs-1)*8)/#defs
+-- columns: keep the buttons of a short last row as wide as those above it
+function H:Actions(p,defs,columns)
+	columns=columns or #defs
+	local width=(W-(columns-1)*8)/columns
 	for i,d in ipairs(defs) do
 		local b=button(p.body,d[2],(i-1)*(width+8),-p.y,width,function()
 			if d.confirm then self:Confirm(d[2],d.confirm,d[3]) else self:Run(d[2],d[3]) end
