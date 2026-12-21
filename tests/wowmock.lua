@@ -14,7 +14,7 @@ local Frame = {}
 for _, method in ipairs({ "ClearAllPoints", "SetFrameStrata", "SetFrameLevel", "SetMovable", "SetClampedToScreen",
 	"EnableMouse", "RegisterForDrag", "StartMoving", "StopMovingOrSizing", "SetJustifyH", "SetScale",
 	"SetAllPoints", "SetOwner", "AddLine", "SetBackdropColor", "SetBackdropBorderColor", "SetColorTexture",
-	"SetWordWrap", "SetAutoFocus", "SetHitRectInsets" }) do Frame[method] = noop end
+	"SetWordWrap", "SetAutoFocus", "SetHitRectInsets", "SetHighlightTexture" }) do Frame[method] = noop end
 Frame.__index = function(t, k)
 	local v = rawget(Frame, k)
 	if v ~= nil then return v end
@@ -113,6 +113,7 @@ UISpecialFrames = {}
 Minimap = M.NewFrame("Frame", "Minimap"); Minimap._w = 140
 GameTooltip = M.NewFrame("GameTooltip", "GameTooltip")
 GameTooltip.SetOwner = function(self, owner) self._owner = owner end
+GameTooltip.AddLine = function(self, text) self._lines = self._lines or {}; table.insert(self._lines, { text }) end
 GameTooltip.IsOwned = function(self, owner) return self._owner == owner end
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg)
 	msg = tostring(msg):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
@@ -241,6 +242,10 @@ WorldMapFrame.SetMapID=function(self,id)
 end
 WorldMapFrame.RemoveAllPinsByTemplate = function(self, template)
 	for i=#self._pins,1,-1 do if self._pins[i]._pinTemplate == template then table.remove(self._pins,i) end end
+end
+WorldMapFrame.EnumeratePinsByTemplate = function(self, template)
+	local i = 0
+	return function() while true do i = i + 1; local pin = self._pins[i]; if not pin then return nil end if pin._pinTemplate == template then return pin end end end
 end
 WorldMapFrame.AcquirePin = function(self, template, ...)
 	local pin = M.NewFrame("Frame", nil, self, template)
@@ -498,7 +503,11 @@ function Frame:SetID(id) self._id = id end
 function Frame:GetID() return self._id or 0 end
 ItemRefTooltip = M.NewFrame("GameTooltip", "ItemRefTooltip")
 MerchantFrame = M.NewFrame("Frame", "MerchantFrame"); MerchantFrame:Hide()
-hooksecurefunc = function(name, fn) local orig = _G[name]; _G[name] = function(...) local r = { orig(...) }; fn(...); return unpack(r) end end
+hooksecurefunc = function(tbl, name, fn)
+	if type(tbl) == "string" then tbl, name, fn = _G, tbl, name end
+	local orig = assert(tbl[name], "hooksecurefunc: no function " .. tostring(name))
+	tbl[name] = function(...) local r = { orig(...) }; fn(...); return unpack(r) end
+end
 QuestInfoFrame = { rewardsFrame = { RewardButtons = {} } }
 QuestInfo_ShowRewards = function() end
 M.questChoices = {}
