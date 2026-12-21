@@ -46,7 +46,7 @@ function Arrow:OnInit()
 		if wp.desc then GameTooltip:AddLine(tostring(wp.desc), 1, 1, 1, true) end
 		local travel = FP.Waypoints:GetActive() == wp and FP.Travel:Describe(wp) or nil
 		if travel then GameTooltip:AddLine(travel, 0.6, 0.9, 1, true) end
-		GameTooltip:AddLine(API.GetMapName(wp.mapID) .. "  " .. U.FormatCoords(wp.x, wp.y), 0.7, 0.7, 0.7)
+		GameTooltip:AddLine(API.GetMapName(wp.mapID) .. "  " .. U.FormatExactCoords(wp.x, wp.y), 0.7, 0.7, 0.7)
 		GameTooltip:AddLine("Drag to move. Right-click: next waypoint. Shift-right-click: clear all.", 0.5, 0.8, 1, true)
 		GameTooltip:Show()
 	end)

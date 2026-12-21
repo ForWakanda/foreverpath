@@ -20,7 +20,7 @@ local function help()
 	p("  /hh dungeon next   which dungeon holds the most upgrades for your role and your second spec")
 	p("  /hh tips [show [dungeon]|hide|auto|next|prev|go <stop>|wing [name]|list|newrun|on|off]   inside an end-game dungeon: what to do at each stop, what to watch for, totems for a shaman")
 	p("  /hh auto on|off   auto-advance the arrow (now " .. (FP.settings.autoNext and "on" or "off") .. ")")
-	p("  /way 45.4 70.4 [title]   waypoint on your current map (also: /hh way or /way <mapID> x y)")
+	p("  /way 45.68, 23.3 [title]   waypoint on your current map; comma or space (also: /hh way or /way <mapID> x y)")
 	p("  /hh way here [title] | way list | way next | way clear | way rm <id>")
 	p("  /hh goto <quest id or part of the title>")
 	p("  /hh arrow lock|unlock|flip|scale <n>|reset|hide|show")
@@ -61,6 +61,19 @@ local function findQuest(arg)
 	return nil
 end
 
+-- Up to three leading numbers, separated by spaces, a comma or both, and the
+-- text after them. A comma inside the title stays: "45.4 70.4 5,000 boars".
+local function leadingNumbers(text)
+	local numbers = {}
+	while #numbers < 3 do
+		local token, after = text:match((#numbers == 0 and "^%s*" or "^%s*,?%s*") .. "([^%s,]+)()")
+		local n = tonumber(token or "")
+		if not n or (#numbers == 2 and text:find("^,%d", after)) then break end
+		numbers[#numbers + 1], text = n, text:sub(after)
+	end
+	return numbers, U.Trim((text:gsub("^%s*,", "")))
+end
+
 local function cmdWay(rest)
 	local args = U.Split(rest, " ")
 	local sub = args[1] and args[1]:lower() or ""
@@ -80,18 +93,18 @@ local function cmdWay(rest)
 		local pos = FP.Pos:Refresh(true)
 		if not pos.mapID or not pos.x then p("no position available here"); return end
 		local title = table.concat(args, " ", 2)
-		FP.Waypoints:Add(pos.mapID, pos.x, pos.y, title ~= "" and title or ("Here " .. U.FormatCoords(pos.x, pos.y)), { persistent = true, radius = 5 })
-		p("waypoint added at " .. U.FormatCoords(pos.x, pos.y))
+		FP.Waypoints:Add(pos.mapID, pos.x, pos.y, title ~= "" and title or ("Here " .. U.FormatExactCoords(pos.x, pos.y)), { persistent = true, radius = 5 })
+		p("waypoint added at " .. U.FormatExactCoords(pos.x, pos.y))
 	else
 		-- Numeric triples mean mapID + percentage coordinates (including low map IDs).
-		local a, b, c = tonumber(args[1]), tonumber(args[2]), tonumber(args[3])
-		local mapID, x, y, titleFrom
-		if a and b and c then mapID, x, y, titleFrom = a, b / 100, c / 100, 4
-		elseif a and b then mapID, x, y, titleFrom = API.GetBestMap(), a / 100, b / 100, 3
-		else p("usage: /hh way <x%> <y%> [title] or /hh way <mapID> <x%> <y%> [title]"); return end
+		local numbers, title = leadingNumbers(rest)
+		local a, b, c = numbers[1], numbers[2], numbers[3]
+		local mapID, x, y
+		if c then mapID, x, y = a, b / 100, c / 100
+		elseif b then mapID, x, y = API.GetBestMap(), a / 100, b / 100
+		else p("usage: /hh way <x%>, <y%> [title] or /hh way <mapID> <x%>, <y%> [title] (the comma is optional)"); return end
 		if not U.ValidMapPoint(mapID, x, y) then p("use a positive integer map ID and coordinates from 0 to 100 percent"); return end
-		local title = table.concat(args, " ", titleFrom)
-		local wp = FP.Waypoints:Add(mapID, x, y, title ~= "" and title or (API.GetMapName(mapID) .. " " .. U.FormatCoords(x, y)))
+		local wp = FP.Waypoints:Add(mapID, x, y, title ~= "" and title or (API.GetMapName(mapID) .. " " .. U.FormatExactCoords(x, y)))
 		p("waypoint #" .. wp.id .. ": " .. wp.title)
 	end
 end

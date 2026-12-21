@@ -527,7 +527,7 @@ In-game verification pending (mock-tested only): that `UnitClassification` reall
 
 ## Commands
 
-`/hh help` prints them. `/way 45.4 70.4` points to those coordinates in your current zone; add an optional title, e.g. `/way 45.4 70.4 Quest cave`. `/way` is a shortcut for `/hh way`, including `here`, `list`, `next`, `clear`, and `rm <id>`. Waypoint coordinates always use percentages (0–100); three numeric arguments mean map ID, x%, y% (e.g. `/way 1413 45.4 70.4`). If another addon owns `/way`, use `/hh way` explicitly. Short version: `/hh` panel · `/hh vendor` · `/hh bar` · `/hh remind` · `/hh trainer` · `/hh next` · `/hh goto <quest>` · `/hh find <service, item or name>` · `/way x y [title]` · `/hh way here` · `/hh arrow lock|flip|scale n|reset` · `/hh prof` · `/hh hunt <creature>` · `/hh rare` · `/hh status` · `/hh apicheck` · `/hh selftest` · `/hh record on|off`.
+`/hh help` prints them. `/way 45.4 70.4` points to those coordinates in your current zone; add an optional title, e.g. `/way 45.4 70.4 Quest cave`. A comma works too, and two decimals are kept and shown: `/way 45.68, 23.31`. `/way` is a shortcut for `/hh way`, including `here`, `list`, `next`, `clear`, and `rm <id>`. Waypoint coordinates always use percentages (0–100); three numeric arguments mean map ID, x%, y% (e.g. `/way 1413 45.4 70.4`). If another addon owns `/way`, use `/hh way` explicitly. Short version: `/hh` panel · `/hh vendor` · `/hh bar` · `/hh remind` · `/hh trainer` · `/hh next` · `/hh goto <quest>` · `/hh find <service, item or name>` · `/way x y [title]` · `/hh way here` · `/hh arrow lock|flip|scale n|reset` · `/hh prof` · `/hh hunt <creature>` · `/hh rare` · `/hh status` · `/hh apicheck` · `/hh selftest` · `/hh record on|off`.
 
 ## Getting the data out
 
