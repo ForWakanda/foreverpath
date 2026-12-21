@@ -2,12 +2,12 @@
 ## Title: Hearth & Hustle
 ## Notes: Quest GPS, route planner and Forever data recorder. Free, open source, no automation: it shows you where to go, you play.
 ## Author: Michael + Claude
-## Version: 0.39.0
+## Version: 0.40.0
 ## SavedVariables: HearthAndHustleDB
 ## SavedVariablesPerCharacter: HearthAndHustleCharDB
 ## IconTexture: Interface\Icons\INV_Misc_Map_01
 ## AddonCompartmentFunc: HearthAndHustle_OnAddonCompartmentClick
-## OptionalDeps: QuestieDB
+## OptionalDeps: QuestieDB, GatherMate2
 ## X-License: MIT
 ## X-Category: Quests & Leveling
 
@@ -60,6 +60,7 @@ Modules\ClassPrep.lua
 Modules\Healer.lua
 Modules\Maelstrom.lua
 Modules\DungeonTips.lua
+Modules\GatherMarks.lua
 UI\Panel.lua
 UI\Dungeons.lua
 UI\QuestChains.lua

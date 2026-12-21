@@ -677,6 +677,15 @@ function H:BuildPage(key)
 			local key,text=entry[1],entry[2]
 			self:Check(p,"display"..key,text,function() return FP.settings[key] end,function(v) FP.settings[key]=v; FP.Panel:ApplyDisplaySettings() end)
 		end
+		if FP.GatherMarks and (FP.GatherMarks.gm or FP.GatherMarks.reason~="GatherMate2 is not loaded") then
+			local GM=FP.GatherMarks
+			self:Section(p,"GatherMate2")
+			self:Check(p,"gatherMarksEnabled","Draw its places as small marks and rings instead of icons",function() return FP.settings.gatherMarks.enabled end,function(v) FP.settings.gatherMarks.enabled=v; GM:Apply() end)
+			self:Check(p,"gatherMarksButton","Show the on/off button on the minimap",function() return FP.settings.gatherMarks.button~=false end,function(v) FP.settings.gatherMarks.button=v; GM:RefreshControls() end)
+			self:Text(p,"World map: diamonds are herbs, hollow lumps are ores, one color per kind; the round button beside the map pin button shows or hides them, and its tooltip is the key. Minimap: hollow rings that leave the game's yellow marker visible.")
+			self:Text(p,"",function() return GM:Status() end,40)
+			self:Section(p,"Navigation arrow")
+		end
 		for _,entry in ipairs({{"shown","Show navigation arrow"},{"locked","Lock arrow position"},{"flip","Reverse arrow rotation"}}) do
 			local key,text=entry[1],entry[2]
 			self:Check(p,"arrow"..key,text,function() return FP.settings.arrow[key] end,function(v) FP.settings.arrow[key]=v; FP.Panel:ApplyDisplaySettings() end)

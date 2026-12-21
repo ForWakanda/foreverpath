@@ -4,6 +4,15 @@ Quest GPS, route planner and data recorder for **World of Warcraft: Forever** (r
 
 It shows you where to go. You play. Nothing in here moves your character, targets, casts, loots or turns anything in — that is the line Blizzard draws and the line this addon stays behind.
 
+## Gathering marks: GatherMate2 without the icons (v0.40.0)
+
+If you use [GatherMate2](https://www.curseforge.com/wow/addons/gathermate2), tick **Draw its places as small marks and rings instead of icons** under Display → GatherMate2. It is off by default.
+
+- **World map:** 7-pixel diamonds for herbs, crosses for everything else, and for ores a 10-pixel outline of a lump of ore, hollow so the map shows through; each with a thin black border. Each kind has its own color; no two herbs and no two ores of one zone share one, and none is yellow or gold, so they stand out on the parchment even with the game's Gamma turned up. Your own finds are solid, database places slightly see-through.
+- **Minimap:** hollow 16-pixel rings instead of icons. The game's yellow marker stays visible inside the ring, so with Find Herbs or Find Minerals on you can see whether something is really there. The addon itself cannot tell. Places out of view are no longer pinned to the rim, and rings of one kind that nearly cover each other become one.
+- **Show and hide:** a small round button on the world map, beside the game's map pin button, shows or hides the marks; its tooltip is the color key for the map you are looking at. A small button on the minimap's edge does the same there; drag it where you like. Both flip GatherMate2's own settings.
+- GatherMate2 keeps doing the work: its data, filters, recording, tooltips and right-click delete are unchanged. If one of its updates changes something this needs, its own icons come back and a chat line says so.
+
 ## Find NPCs: the nearest trainer, innkeeper, mailbox or vendor of an item (v0.38.0)
 
 Open **Find NPCs** in the control window (or type `/hh find`) and click a service: the arrow goes to the nearest one for your faction, and the next few are listed.

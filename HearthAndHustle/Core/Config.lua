@@ -40,6 +40,7 @@ FP.defaults = {
 		questPaths = true,           -- world map: the route a quest target walks, or the outline of the area it roams
 		arrow = { shown = true, locked = false, scale = 1.0, flip = false, x = 0, y = 180, point = "CENTER" },
 		panel = { shown = true, locked = false, scale = 1.0, x = -20, y = -160, point = "TOPRIGHT", maxSteps = 10 },
+		gatherMarks = { enabled = false, button = true, angle = 215 },   -- GatherMate2's places as small marks and rings; its minimap button and where on the edge
 		hub = { point = "CENTER", x = 0, y = 0 },
 		probe = { enabled = false },                        -- beta diagnostic: records which values are secret and when
 		pvp = { enabled = true, share = true, trackFlag = false, locked = false, scale = 1.0, x = 30, y = 120, point = "LEFT" },
