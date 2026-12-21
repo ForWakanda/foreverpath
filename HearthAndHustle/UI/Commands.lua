@@ -71,7 +71,7 @@ local function leadingNumbers(text)
 		if not n or (#numbers == 2 and text:find("^,%d", after)) then break end
 		numbers[#numbers + 1], text = n, text:sub(after)
 	end
-	return numbers, U.Trim((text:gsub("^%s*,", "")))
+	return numbers, table.concat(U.Split((text:gsub("^%s*,", "")), " "), " ")
 end
 
 local function cmdWay(rest)
