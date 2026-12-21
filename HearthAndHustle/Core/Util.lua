@@ -24,6 +24,12 @@ function U.FormatCoords(x, y)
 	return string.format("%.1f, %.1f", x * 100, y * 100)
 end
 
+-- Two decimals, for a waypoint: the player may have typed an exact place.
+function U.FormatExactCoords(x, y)
+	if not x or not y then return "?" end
+	return string.format("%.2f, %.2f", x * 100, y * 100)
+end
+
 function U.FormatDistance(yards)
 	if not yards then return "?" end
 	if yards >= 10000 then return string.format("%.1fk yd", yards / 1000) end

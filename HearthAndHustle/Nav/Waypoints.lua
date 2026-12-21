@@ -148,5 +148,5 @@ end
 
 function W:Describe(wp)
 	local d = FP.Pos:DistanceTo(wp)
-	return string.format("#%d %s  [%s %s]  %s", wp.id, tostring(wp.title), API.GetMapName(wp.mapID), U.FormatCoords(wp.x, wp.y), d and U.FormatDistance(d) or "")
+	return string.format("#%d %s  [%s %s]  %s", wp.id, tostring(wp.title), API.GetMapName(wp.mapID), U.FormatExactCoords(wp.x, wp.y), d and U.FormatDistance(d) or "")
 end

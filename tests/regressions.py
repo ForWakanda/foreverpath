@@ -1289,6 +1289,35 @@ assert(active().title=="Quest cave")
 cmd("way 45.4 70.4 Quest cave")
 assert(active().mapID==wp.mapID and active().x==wp.x and active().y==wp.y)
 ''',
+    "way_accepts_comma_pairs_with_two_decimals": r'''
+local function at(input, mapID, x, y, title)
+    local n=#FP.Waypoints.list
+    cmd("way "..input)
+    local wp=active()
+    assert(#FP.Waypoints.list==n+1, "no waypoint: "..input)
+    assert(wp.mapID==mapID and math.abs(wp.x-x)<1e-12 and math.abs(wp.y-y)<1e-12, input..": "..wp.mapID.." "..wp.x.." "..wp.y)
+    if title then assert(wp.title==title, input..": "..wp.title) end
+    return wp
+end
+local wp=at("45.68, 23.3", 1413, .4568, .233)
+assert(wp.title:find("45.68, 23.30",1,true), wp.title)
+assert(FP.Waypoints:Describe(wp):find("45.68, 23.30]",1,true), FP.Waypoints:Describe(wp))
+-- Neighbours one hundredth apart stay apart.
+assert(at("45.69, 23.31", 1413, .4569, .2331).title:find("45.69, 23.31",1,true))
+for _, input in ipairs({"45.68,23.31", "45.68 ,23.31", "45.68 , 23.31", "45.68 23.31", "  45.68,   23.31  "}) do at(input, 1413, .4568, .2331) end
+at("45.68, 23.31 Quest cave", 1413, .4568, .2331, "Quest cave")
+at("45.68, 23.31, Quest cave", 1413, .4568, .2331, "Quest cave")
+for _, input in ipairs({"12 45.68, 23.31", "12, 45.68, 23.31", "12,45.68,23.31", "12 45.68 23.31"}) do at(input.." Low map", 12, .4568, .2331, "Low map") end
+at("12 45.68 23.31, Low map", 12, .4568, .2331, "Low map")
+-- Commas in a title are the player's own.
+at("45.4 70.4 Cave, north side", 1413, .454, .704, "Cave, north side")
+at("45.4, 70.4 5,000 boars", 1413, .454, .704, "5,000 boars")
+SlashCmdList.HEARTHANDHUSTLEWAY("45.68, 23.31 Shortcut")
+assert(active().title=="Shortcut" and math.abs(active().x-.4568)<1e-12)
+local n=#FP.Waypoints.list
+for _, input in ipairs({"45.68,", ", 23.3", "45.68,,23.3", "45.68, foo", "-1, 70.4", "45.4, 100.01", "12, 45.4, 101"}) do cmd("way "..input) end
+assert(#FP.Waypoints.list==n, "an invalid pair became a waypoint")
+''',
     "way_shortcut_map_edges_and_invalid_input": r'''
 SlashCmdList.HEARTHANDHUSTLEWAY("12 45.4 70.4 Other zone")
 assert(active().mapID==12 and active().title=="Other zone")

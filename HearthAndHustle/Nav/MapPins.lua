@@ -73,7 +73,7 @@ function HearthAndHustleMapPinMixin:OnMouseEnter()
 	GameTooltip:AddLine("Hearth & Hustle: " .. tostring(self.wp.title), 1, 0.82, 0)
 	if self.wp.desc then GameTooltip:AddLine(tostring(self.wp.desc), 1, 1, 1, true) end
 	local d = FP.Pos:DistanceTo(self.wp)
-	GameTooltip:AddLine(U.FormatCoords(self.wp.x, self.wp.y) .. (d and ("  " .. U.FormatDistance(d)) or ""), 0.7, 0.7, 0.7)
+	GameTooltip:AddLine(U.FormatExactCoords(self.wp.x, self.wp.y) .. (d and ("  " .. U.FormatDistance(d)) or ""), 0.7, 0.7, 0.7)
 	GameTooltip:AddLine("Click: set as active.  Right-click: remove.", 0.5, 0.8, 1)
 	GameTooltip:Show()
 end

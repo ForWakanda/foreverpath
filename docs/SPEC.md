@@ -13,7 +13,7 @@ The original design below is retained as the v0.1 baseline. Implemented correcti
 - `/hh record off` gates dataset persistence, not live navigation/profession calculations, party/settings/bind state, or diagnostics. Queued dataset work rechecks the switch; toggling starts a new progress baseline.
 - In-game self-tests are pure. Party send results are compared with the success enum; live imports refresh plans and expire when the sender leaves, while pasted seeds persist. Snapshots over 255 bytes use bounded reassembly. Completion/removal changes sync too.
 - Profession counts use bags; craftable recipes sort before unavailable recipes before truncation. Learned state comes from the current character's live API, and queued scans stop when the profession window closes/changes.
-- `/hh way` always takes percentages 0–100, including values <=1; three numeric arguments mean mapID/x%/y%. Invalid/nonfinite values are rejected.
+- `/hh way` always takes percentages 0–100, including values <=1; three numeric arguments mean mapID/x%/y%. Numbers may be separated by spaces, a comma or both; commas in the title are kept. The typed value is stored unrounded and waypoints show two decimals (`U.FormatExactCoords`); other places in the addon still show one. Invalid/nonfinite values are rejected.
 - Game-data reads are centralized in Adapter; UI/framework operations (frames, timers, events, rendering, secret-value guard) remain in their owning modules. The strict mock rejects unknown frame methods.
 - `tools/check.sh` fails on accumulated validation errors and runs the added regressions. Deployment has no skip-check path. These checks do not emulate WoW's secret-value engine or prove in-game operation.
 

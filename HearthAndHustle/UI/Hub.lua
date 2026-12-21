@@ -431,7 +431,7 @@ function H:BuildPage(key)
 				local id=API.GetBestMap()
 				if U.Trim(map:GetText())~="" then id=self:Number(map,"map ID",1,100000,true); if not id then return end end
 				if not U.ValidMapPoint(id,px/100,py/100) then FP:Print("Current map unavailable. Enter a map ID or try outdoors."); return end
-				local title=U.Trim(name:GetText()); if title=="" then title=API.GetMapName(id).." "..U.FormatCoords(px/100,py/100) end
+				local title=U.Trim(name:GetText()); if title=="" then title=API.GetMapName(id).." "..U.FormatExactCoords(px/100,py/100) end
 				FP.Waypoints:Add(id,px/100,py/100,title); FP:Print("Added "..title)
 			end},
 			{"saveHere","Save current location",function() command("way here "..U.Trim(name:GetText())) end},
