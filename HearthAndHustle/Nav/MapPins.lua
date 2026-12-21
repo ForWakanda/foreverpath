@@ -103,6 +103,17 @@ end
 -- arbitrary quest's color. All art is shipped by the client.
 local objectiveIcons={Area="INV_Misc_Map_01",Npc="INV_Sword_04",Item="INV_Misc_Bag_10",Object="INV_Misc_Gear_01",
 	Event="INV_Misc_Spyglass_03",Credit="INV_Gauntlets_04",Hint="INV_Misc_Book_09"}
+-- The other marker style (questDots): one see-through disc in the quest's color.
+local DOT_TEXTURE="Interface\\AddOns\\HearthAndHustle\\Media\\dot"
+local DOT_ALPHA=.85
+-- Quests often share most of their places, so white for "shared" would leave a map
+-- without colors. A shared dot takes the color of one of its quests, picked by its
+-- place: neighbors differ, and the same dot keeps its color. The quest in focus wins.
+local function dotQuest(pin,first,ids,n)
+	if n<2 or first.questID==pin.attention then return first.questID end
+	local list={};for id in pairs(ids) do list[#list+1]=id end;table.sort(list)
+	return list[(math.floor((pin.x or 0)*997)+math.floor((pin.y or 0)*991))%n+1]
+end
 function Pins:StyleObjectivePin(frame,pin,mini)
 	local Q=FP.QuestObjectives
 	local first=pin.entries[1] and pin.entries[1].group
@@ -111,13 +122,18 @@ function Pins:StyleObjectivePin(frame,pin,mini)
 	local ids,n={},0
 	for _,entry in ipairs(pin.entries) do if not ids[entry.group.questID] then ids[entry.group.questID]=true;n=n+1 end end
 	local r,g,b,slot=Q:Style(first.questID)
-	if n>1 then r,g,b=1,1,1 end
+	local dots=FP.settings.questDots==true
+	if dots then r,g,b=Q:Style(dotQuest(pin,first,ids,n)) elseif n>1 then r,g,b=1,1,1 end
 	local size=mini and 11 or (pin.attention and 22 or 18)
+	local drawn=size
+	-- A dot is drawn far smaller than the area that answers the mouse: 3 px cannot be hovered.
+	if dots then size=mini and 8 or (pin.attention and 13 or 10); drawn=mini and 5 or (pin.attention and 4 or 3) end
 	frame:SetSize(size,size)
 	frame.Icon=frame.Icon or frame:CreateTexture(nil,"BACKGROUND")
 	frame.Icon:SetDrawLayer("BACKGROUND",0)
-	frame.Icon:SetTexture("Interface\\Buttons\\WHITE8X8")
-	frame.Icon:SetVertexColor(r,g,b);frame.Icon:SetSize(size,size)
+	frame.Icon:SetTexture(dots and DOT_TEXTURE or "Interface\\Buttons\\WHITE8X8")
+	frame.Icon:SetVertexColor(r,g,b);frame.Icon:SetSize(drawn,drawn)
+	frame.Icon:SetAlpha(dots and DOT_ALPHA or 1) -- frames are pooled: set both ways
 	if not frame.actionIcon then
 		frame.actionIcon=frame:CreateTexture(nil,"ARTWORK")
 		frame.actionIcon:SetPoint("CENTER")
@@ -139,9 +155,9 @@ function Pins:StyleObjectivePin(frame,pin,mini)
 		local glyphs={Npc="X",Item="L",Object="O",Event="E",Credit="C",Hint="?",Pickup="!",Turnin="?"}
 		frame.actionGlyph:SetText(glyphs[first.kind] or "?")
 	end
-	frame.Icon:Show();frame.actionIcon:Show();frame.actionGlyph:Show()
+	frame.Icon:Show();frame.actionIcon:SetShown(not dots);frame.actionGlyph:SetShown(not dots)
 	frame.questBadge:SetText(n>1 and "+" or tostring(slot))
-	frame.questBadge:SetShown(not mini)
+	frame.questBadge:SetShown(not mini and not dots)
 	frame.questID,frame.sharedQuests=first.questID,n
 	if not mini then
 		if not frame.sourceLabel then
@@ -633,8 +649,12 @@ function Pins:UpdateLegend(map,mapID)
 				if not row.questID then return end
 				GameTooltip:SetOwner(row,"ANCHOR_RIGHT");GameTooltip:AddLine(Q:QuestLabel(row.questID,row.questTitle))
 				GameTooltip:AddLine("Click: focus/unfocus. Right-click: hide/show.",1,1,1,true)
-				GameTooltip:AddLine("Sword: kill · Bag: loot · Gear: interact · Spyglass: event",.8,.8,.8,true)
-				GameTooltip:AddLine("! Pickup · ? Turn-in · White +: shared location",.8,.8,.8,true)
+				if FP.settings.questDots then
+					GameTooltip:AddLine("Dot: a place for the quest of that color. Where quests share places, their colors alternate; hover for all.",.8,.8,.8,true)
+				else
+					GameTooltip:AddLine("Sword: kill · Bag: loot · Gear: interact · Spyglass: event",.8,.8,.8,true)
+					GameTooltip:AddLine("! Pickup · ? Turn-in · White +: shared location",.8,.8,.8,true)
+				end
 				GameTooltip:AddLine("Line: the route a target walks · Outline: the area it roams",.8,.8,.8,true);GameTooltip:Show()
 			end)
 			b:SetScript("OnLeave",function(row) if GameTooltip:IsOwned(row) then GameTooltip:Hide() end end)

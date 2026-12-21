@@ -284,6 +284,12 @@ loot, gears mean objects and spyglasses mean events. Confirmed pickups use **!**
 and known turn-ins use **?**. White markers identify locations shared by quests (a **+** on the world map);
 hover for the full quest/objective list and live progress.
 
+If the icons cover too much of the map, tick **Show quest markers as small see-through
+dots instead of icons** on the Display page. Each place becomes one tiny dot in its
+quest's color, on the world map and the minimap. Where several quests share an area,
+their colors alternate from dot to dot. The dots have no icon, border or number;
+hovering and clicking work as before.
+
 The world-map **Hearth & Hustle quests** legend lets you click a quest to focus it,
 right-click to hide/show it, or **Show all** to restore the view. This only changes
 markers; your route is preserved. Click a marker to guide to its first listed
