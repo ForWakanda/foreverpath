@@ -3114,6 +3114,69 @@ M.RemoveQuest(9100);M.FireEvent("QUEST_TURNED_IN",9100,0,0);Q:Refresh(true)
 assert(#Q:WorldPins(M.mapID)==0 and not Q:Guide(pins[1]),"stale completed pin must not route")
 assert(#FP.db.errors==0)
 ''',
+"quest_map_dot_style_replaces_icons_and_switches_back": OBJECTIVES+HUB+r'''
+M.mapID=1445;M.px=.32;M.py=.23;FP.Pos:Refresh(true)
+M.AddQuest({questID=9102,title="Second quest",objectives={objective("0/1 Lost Key","item")}})
+Q:Refresh(true);FP.Pins.provider:RefreshAllData()
+local function questPins()
+ local out={};for _,p in ipairs(WorldMapFrame._pins) do if p.point and p.actionIcon then out[#out+1]=p end end;return out
+end
+local function mini()
+ FP.Pins.lastObjectiveMini=nil;FP.Pins:UpdateObjectiveMinimap(FP.Pos.cache);return assert(FP.Pins.objectiveMini[1])
+end
+assert(FP.settings.questDots==false,"icons stay the default")
+local count=#questPins();assert(count>0)
+for _,p in ipairs(questPins()) do assert(p.actionIcon:IsShown() and p.questBadge:IsShown() and p.Icon._alpha==1 and p:GetWidth()>=18) end
+page("display");check("displayquestDots",true);assert(FP.settings.questDots)
+local pins,colors,shared,own=questPins(),{},0,0
+assert(#pins==count,"the style must not change which places are shown")
+local function dot(p)
+ assert(p.Icon:GetTexture()=="Interface\\AddOns\\HearthAndHustle\\Media\\dot" and p.Icon:IsShown())
+ assert(p.Icon._alpha>0 and p.Icon._alpha<1,"a dot is see-through")
+ assert(not p.actionIcon:IsShown() and not p.actionGlyph:IsShown() and not p.questBadge:IsShown())
+end
+for _,p in ipairs(pins) do
+ dot(p);assert(p.Icon:GetWidth()==(p.point.attention and 4 or 3),"a dot is tiny");assert(p:GetWidth()>=10,"and still easy to hover")
+ local c=p.Icon._color
+ if p.sharedQuests>1 then
+  shared=shared+1;local match
+  for _,e in ipairs(p.point.entries) do local r,g,b=Q:Style(e.group.questID);if c[1]==r and c[2]==g and c[3]==b then match=e.group.questID end end
+  assert(match,"a shared dot wears the color of one of its quests, never white");colors[match]=true
+  if p.point.attention then assert(match==p.point.attention,"the quest in focus wins") end
+ else own=own+1;local r,g,b=Q:Style(p.questID);assert(c[1]==r and c[2]==g and c[3]==b) end
+end
+assert(shared>0 and own>0)
+do -- shared places alternate, and a dot keeps its color when it is drawn again
+ local f=pins[1];local seen,kinds={},0
+ for i=1,40 do
+  local point={x=.2+i/60,y=.4,entries={{group={questID=9102,kind="Item"}},{group={questID=9101,kind="Npc"}}}}
+  FP.Pins:StyleObjectivePin(f,point,false);local first=table.concat(f.Icon._color,":")
+  point.entries[1],point.entries[2]=point.entries[2],point.entries[1]
+  FP.Pins:StyleObjectivePin(f,point,false);assert(table.concat(f.Icon._color,":")==first,"the color must not depend on list order")
+  seen[first]=(seen[first] or 0)+1
+ end
+ for _,n in pairs(seen) do kinds=kinds+1;assert(n>=8,"one quest took nearly every shared dot") end
+ assert(kinds==2)
+ for _,id in ipairs({9101,9102}) do
+  FP.Pins:StyleObjectivePin(f,{x=.3,y=.4,attention=id,entries={{group={questID=9101,kind="Npc"}},{group={questID=9102,kind="Item"}}}},false)
+  local r,g,b=Q:Style(id);assert(f.Icon._color[1]==r and f.Icon._color[2]==g and f.Icon._color[3]==b,"the quest in focus wins")
+ end
+ f:OnAcquired(f.point)
+end
+local a,b={Q:Style(9101)},{Q:Style(9102)};assert(a[1]~=b[1] or a[2]~=b[2] or a[3]~=b[3],"two quests, two colors")
+local m=mini();dot(m);assert(m.Icon:GetWidth()==5 and m:GetWidth()==8)
+local row=FP.Pins.legend.rows[1];M.tooltip={}
+row:GetScript("OnEnter")(row)
+pins[1]:OnClick("RightButton");assert(Q.focusedQuest,"a dot answers the mouse like an icon");Q:ShowAll()
+local recycled=questPins()[1]
+check("displayquestDots",false)
+for _,p in ipairs(questPins()) do assert(p.actionIcon:IsShown() and p.questBadge:IsShown() and p.Icon._alpha==1 and p:GetWidth()>=18) end
+recycled:OnAcquired(recycled.point)
+assert(recycled.actionIcon:IsShown() and recycled.Icon._alpha==1 and recycled.Icon:GetTexture()=="Interface\\Buttons\\WHITE8X8","a pooled dot must become an icon again")
+assert(recycled.Icon:GetWidth()==recycled:GetWidth() and recycled.Icon:GetWidth()>=18)
+m=mini();assert(m.actionIcon:IsShown() and m.Icon._alpha==1)
+assert(#FP.db.errors==0)
+''',
 "quest_map_legend_paging_and_filters": OBJECTIVES+HUB+r'''
 M.mapID=1445
 local oldLog=FP.API.GetQuestLog;FP.API.GetQuestLog=function() local log=oldLog();for _,q in ipairs(log) do q.header="Map 1445" end;return log end
