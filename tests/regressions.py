@@ -1312,6 +1312,7 @@ at("12 45.68 23.31, Low map", 12, .4568, .2331, "Low map")
 -- Commas in a title are the player's own.
 at("45.4 70.4 Cave, north side", 1413, .454, .704, "Cave, north side")
 at("45.4, 70.4 5,000 boars", 1413, .454, .704, "5,000 boars")
+at("45.4 70.4  Quest   cave ", 1413, .454, .704, "Quest cave")
 SlashCmdList.HEARTHANDHUSTLEWAY("45.68, 23.31 Shortcut")
 assert(active().title=="Shortcut" and math.abs(active().x-.4568)<1e-12)
 local n=#FP.Waypoints.list
