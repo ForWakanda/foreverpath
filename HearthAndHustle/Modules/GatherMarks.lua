@@ -226,6 +226,11 @@ local function dressWorld(provider)
 	G:UpdateKey(map)
 end
 
+-- Hearth & Hustle's list button sits beside this one; it moves when this does.
+local function listButton(map)
+	if FP.Pins and FP.Pins.listButton then FP.pcall("worldmap-listbutton", FP.Pins.UpdateListButton, FP.Pins, map or WorldMapFrame) end
+end
+
 -- One small round button on the map, dressed like the game's own map pin button
 -- and placed beside it: click shows or hides the marks, the tooltip is the key.
 local function mapButtonPlace(b, map)
@@ -263,7 +268,7 @@ end
 function G:UpdateKey(map)
 	map = map or WorldMapFrame
 	local b = self.key
-	if not self:Active() then if b then b:Hide() end; return end
+	if not self:Active() then if b then b:Hide() end; listButton(map); return end
 	if not b then
 		b = CreateFrame("Button", "HearthAndHustleGatherMapButton", map)
 		self.key = b
@@ -300,6 +305,7 @@ function G:UpdateKey(map)
 	b.icon:SetVertexColor(c[1], c[2], c[3])
 	b.on = on
 	b:Show()
+	listButton(map)
 	if GameTooltip:IsOwned(b) and b:GetScript("OnEnter") then b:GetScript("OnEnter")(b) end
 end
 
@@ -384,6 +390,7 @@ function G:Restore()
 	for pin in pairs(marked) do pcall(undress, pin) end
 	if self.key then self.key:Hide() end
 	if self.button then self.button:Hide() end
+	listButton()
 end
 
 function G:Fail(err)

@@ -3525,6 +3525,8 @@ from npc_finder import cases as npc_finder_cases
 CASES.update(npc_finder_cases(HUB))
 from gather_marks import cases as gather_marks_cases
 CASES.update(gather_marks_cases(HUB))
+from quest_queue import cases as quest_queue_cases
+CASES.update(quest_queue_cases(None, HUB))
 
 failed = 0
 for name, body in CASES.items():

@@ -252,7 +252,46 @@ function P:Build()
 	return steps
 end
 
+-- The quest the player asked for: a click on a quest (a queue row, the tracker
+-- button, a planned step) holds for the quest's current stage; otherwise the
+-- queue's first unfinished row. Nil leaves the choice to the automatic order.
+function P:Target()
+	local c = self.choice
+	if c then
+		if API.IsOnQuest(c.questID) and API.IsQuestComplete(c.questID) == c.complete then return c.questID, "choice" end
+		self.choice = nil
+	end
+	local row, index, zone = FP.Queue:Target(self.deferred)
+	if row then return row.q, "queue", row, index, zone end
+end
+
+-- The best located step of one quest: its turn-in once it is ready, else its
+-- nearest unfinished objective. The step the player is working at comes last.
+function P:StepForQuest(questID)
+	local want = API.IsQuestComplete(questID) and "turnin" or "objective"
+	local fallback
+	for _, s in ipairs(self.steps) do
+		if s.questID == questID and s.kind == want and s.mapID and s.x then
+			if not sameStep(s, self.waiting) then return s end
+			fallback = fallback or s
+		end
+	end
+	return fallback
+end
+
 function P:NextStep()
+	self.blocked = nil
+	local target, why = self:Target()
+	if target then
+		local s = self:StepForQuest(target)
+		if not s then self.blocked = { questID = target, why = why } end
+		return s
+	end
+	-- The queue leads: with nothing on this zone's list the arrow rests.
+	if FP.Queue:IsOn() then
+		self.blocked = { why = "zone", zone = FP.Queue:CurrentZone() }
+		return nil
+	end
 	local selected = API.GetSelectedQuest()
 	for _, s in ipairs(self.steps) do
 		if selected and s.questID == selected and s.kind ~= "hearth" and not s.deferred and not sameStep(s, self.waiting) and s.mapID and s.x then return s end
@@ -271,6 +310,10 @@ end
 function P:Guidance()
 	local active = FP.Waypoints:GetActive()
 	if API.InBattleground() then return "Quest guidance suspended", "Battleground guidance takes priority here." end
+	if active and active.behind and (not active.source or active.source.type ~= "plan") then
+		return "Next after the quests", "The quests have nothing to show here, so the arrow goes to " .. tostring(active.title)
+			.. ". A new quest step takes it back. Change the order at the top of the queue window."
+	end
 	if active and (not active.source or active.source.type ~= "plan") then
 		local kind = active.source and active.source.type
 		if kind == "hunt" then
@@ -289,12 +332,22 @@ function P:Guidance()
 			or "Guidance is waiting while you work here. It resumes after completion or when you leave the area."
 	end
 	if not active then
+		local b = self.blocked
+		if b and b.why == "zone" then
+			return "Quest queue: nothing here", FP.Queue:Summary()
+		elseif b then
+			local title = API.GetQuestTitle(b.questID) or ("quest " .. b.questID)
+			return b.why == "queue" and "Quest queue: no known place" or "Chosen quest: no known place",
+				"No location is known for the next step of " .. title .. ". Follow the quest text" .. (b.why == "queue" and ", or move it down the queue." or ".")
+		end
 		return "No active destination", "Open Quest locations to inspect known sources, or check the quest directions when coordinates are missing."
 	end
 	local step
 	for _,candidate in ipairs(self.steps) do if sameStep(candidate, active.source) then step=candidate; break end end
 	local title
-	if self.pinned then title = "Chosen quest step"
+	local target, why, _, index = self:Target()
+	if target and why == "queue" and active.source.questID == target then title = "Quest queue, row " .. tostring(index)
+	elseif self.pinned or (target and why == "choice" and active.source.questID == target) then title = "Chosen quest step"
 	elseif active.source.questID and active.source.questID == API.GetSelectedQuest() then title = "Selected quest"
 	else title = "Automatic quest choice" end
 	local bits = { active.source.kind == "turnin" and "Ready to turn in" or active.source.kind == "pickup" and "Quest pickup" or "Unfinished objective" }
@@ -305,6 +358,7 @@ function P:Guidance()
 	if title == "Automatic quest choice" then
 		bits[#bits+1] = "Ranked by straight-line distance, turn-ins, shared quests and nearby quest clusters; small changes keep the current route steady."
 	elseif title == "Selected quest" then bits[#bits+1] = "Your tracked quest takes priority."
+	elseif why == "queue" and title ~= "Chosen quest step" then bits[#bits+1] = "The first unfinished row of your quest queue. Reorder the queue to change it."
 	else bits[#bits+1] = "Your chosen step stays selected until it is completed." end
 	return title, table.concat(bits, ". ")
 end
@@ -321,6 +375,10 @@ function P:Go(step, automatic)
 	if not automatic and self.deferred and step.questID then self.deferred[step.questID] = nil end
 	self.waiting, self.paused = nil, nil
 	self.pinned = not automatic
+	if not automatic then
+		self.choice = (step.kind == "objective" or step.kind == "turnin") and step.questID
+			and { questID = step.questID, complete = API.IsQuestComplete(step.questID) } or nil
+	end
 	FP.Waypoints:RemoveBySource("plan")
 	local title = step.kind ~= "objective" and step.title or (step.text .. (step.progress and (" " .. step.progress) or ""))
 	if step.entrance then title="Entrance: "..title end
@@ -330,6 +388,35 @@ function P:Go(step, automatic)
 	})
 	self.current = step
 	return wp
+end
+
+-- Quest guidance has something to show: a step on the arrow, or work in a
+-- quest area. Saved places put behind the quests wait while it does.
+function P:Busy()
+	if not FP.settings.autoNext or self.paused or API.InBattleground() then return false end
+	if self.waiting then return true end
+	for _, wp in ipairs(FP.Waypoints.list) do if wp.source and wp.source.type == "plan" then return true end end
+	return false
+end
+
+-- A click on a quest (queue row, tracker button): its next step, held until
+-- that step is done, with the quests in front of every saved place, which
+-- wait behind them. Returns the step, or nil and says why.
+function P:GoQuest(questID)
+	if not U.Finite(questID) or not API.IsOnQuest(questID) then return nil end
+	FP.Pos:Refresh(true)
+	self:Build()
+	local title = API.GetQuestTitle(questID) or ("quest " .. questID)
+	local s = self:StepForQuest(questID)
+	if s and s.entrance and API.InInstance() then s = nil end
+	if not s or not self:Go(s) then
+		FP:Print("No known place for the next step of " .. title .. ". Follow the quest text in your log.")
+		return nil
+	end
+	local behind = FP.Waypoints:PutQuestsFirst()
+	if #behind > 0 then FP:Print(FP.GREY .. "After the quests: " .. table.concat(behind, ", ") .. "|r") end
+	FP:Print(FP.GOLD .. "Arrow:|r " .. (s.kind == "turnin" and s.title or (s.text .. " — " .. title)) .. (s.dist and (" " .. FP.GREY .. U.FormatDistance(s.dist) .. "|r") or ""))
+	return s
 end
 
 function P:Auto(reason)
@@ -343,8 +430,11 @@ function P:Auto(reason)
 	FP.Pos:Refresh(true)
 	self:Build()
 	local active = FP.Waypoints:GetActive()
-	if active and (not active.source or active.source.type ~= "plan") then return end
-	if self:WaitingValid() then
+	-- a place in front of the quests holds the arrow; one behind them only
+	-- fills the time while they have nothing to show
+	if active and (not active.source or active.source.type ~= "plan") and not active.behind then return end
+	local target = self:Target()
+	if self:WaitingValid() and (not target or self.waiting.questID == target) then
 		for _, step in ipairs(self.steps) do
 			if sameStep(step, self.waiting) then self.waiting.title = step.kind == "objective" and (step.text .. (step.progress and (" " .. step.progress) or "")) or step.title end
 		end
@@ -363,7 +453,10 @@ function P:Auto(reason)
 	-- Keep explicit selections until completed; automatic choices need a meaningful
 	-- improvement before switching, so neighboring POIs do not make the arrow flap.
 	if current and not current.deferred and current.mapID and current.x then
-		if self.pinned or (s and s.questID ~= API.GetSelectedQuest() and current.dist and s.dist and current.score <= s.score + 75) then s = current end
+		if target then
+			-- Asked-for quest: only another step of the same quest may stay.
+			if current.questID == target and (self.pinned or (s and current.kind == s.kind and current.dist and s.dist and current.score <= s.score + 75)) then s = current end
+		elseif self.pinned or (s and s.questID ~= API.GetSelectedQuest() and current.dist and s.dist and current.score <= s.score + 75) then s = current end
 	end
 	if s then
 		if active and sameStep(active.source, s) then
@@ -393,7 +486,7 @@ function P:Skip(minutes)
 	if not source or not source.questID then return false end
 	self.deferred = self.deferred or {}
 	self.deferred[source.questID] = API.Time() + minutes * 60
-	self.waiting, self.pinned, self.paused = nil, nil, nil
+	self.waiting, self.pinned, self.paused, self.choice = nil, nil, nil, nil
 	FP.Waypoints:RemoveBySource("plan")
 	self:Build()
 	local nextStep = self:NextStep()
@@ -421,7 +514,7 @@ function P:OnEnable()
 	FP:On("QUEST_ACCEPTED", function() FP.After(1.5, function() P:Auto("accept") end) end)
 	FP:On("QUEST_REMOVED", function() FP.After(1, function() P:Auto("removed") end) end)
 	FP:On("PARTY_UPDATED", function() P:Build() end)
-	FP:On("NAV_CANCELLED", function() self.waiting, self.pinned, self.paused = nil, nil, true end)
+	FP:On("NAV_CANCELLED", function() self.waiting, self.pinned, self.paused, self.choice = nil, nil, true, nil end)
 	FP:On("WAYPOINT_ARRIVED", function(wp)
 		if wp.source and wp.source.type == "plan" then
 			self.waiting = U.Copy(wp.source)
@@ -447,7 +540,7 @@ function P:OnEnable()
 		local selected = API.GetSelectedQuest()
 		if selected and selected ~= self.lastSelected then
 			self.lastSelected = selected
-			self.waiting, self.pinned = nil, nil
+			self.waiting, self.pinned, self.choice = nil, nil, nil
 			FP:Fire("WAYPOINTS_CHANGED")
 			P:Auto("selected")
 		end

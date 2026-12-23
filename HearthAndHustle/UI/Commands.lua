@@ -14,6 +14,7 @@ local function help()
 	p("  /hh settings      map pins and arrow display controls")
 	p("  /hh pickups       list available nearby pickups and guide to the closest")
 	p("  /hh trip          your quest log as stops, zone by zone, with the sea crossings")
+	p("  /hh queue         your own quest order (Do and Turn in rows); on, off, list")
 	p("  /hh heal [ranks|strip on|off|spec|on|off]   healer: between-pull party check, heal rank table")
 	p("  /hh dungeon [name]   dungeon quests: what to pick up now and where, what is in your log, what comes later")
 	p("  /hh dungeon plan [name]   itinerary for a dungeon: pickups in order, entrance, inside, drops for your role")
@@ -78,10 +79,18 @@ local function cmdWay(rest)
 	local args = U.Split(rest, " ")
 	local sub = args[1] and args[1]:lower() or ""
 	if sub == "" or sub == "list" then
-		if #FP.Waypoints.list == 0 then p("no waypoints"); return end
-		for _, wp in ipairs(FP.Waypoints.list) do
-			local active = FP.Waypoints:GetActive()
-			p((active and active.id == wp.id and FP.GOLD .. "* |r" or "  ") .. FP.Waypoints:Describe(wp))
+		-- the arrow's order, as at the top of the queue window; * marks where it points
+		if #FP.Waypoints.list == 0 and not FP.Planner:Busy() then p("no waypoints"); return end
+		p("Arrow order (the queue window shows it too; drag there to reorder):")
+		local QU = FP.QueueUI
+		for _, e in ipairs(FP.Waypoints:Order()) do
+			local mark = e.active and (FP.GOLD .. "* |r") or "  "
+			local what
+			if e.quests then what = FP.GOLD .. QU:OrderLabel(e) .. "|r — " .. QU:OrderDetail(e)
+			elseif e.hunt then what = QU:OrderLabel(e)
+			else what = FP.Waypoints:Describe(e.wps[1]) end
+			local note = e.paused and " (paused)" or e.behind and " (after the quests)" or ""
+			p(mark .. e.index .. ". " .. what .. FP.GREY .. note .. "|r")
 		end
 	elseif sub == "clear" then
 		FP.Waypoints:Clear(); p("waypoints cleared")
@@ -258,6 +267,22 @@ function C:Handle(msg)
 		local s = FP.Planner:NextStep()
 		if s then FP.Planner:Go(s); p(FP.GOLD .. "Next:|r " .. s.title .. (s.dist and (" " .. U.FormatDistance(s.dist)) or "")) else p("nothing to plan: no quests with a known location") end
 	elseif cmd == "trip" then for _, line in ipairs(FP.Travel:Lines()) do p(line) end
+	elseif cmd == "queue" then
+		local v = rest:lower()
+		if v == "" then FP.QueueUI:Toggle()
+		elseif v == "on" or v == "off" then
+			FP.Queue:SetOn(v == "on")
+			p("quest queue " .. v .. (v == "on" and ": the arrow follows your order. /hh queue opens it." or ": the arrow picks the nearest step."))
+		elseif v == "list" then
+			p(FP.Queue:Summary())
+			for _, zone in ipairs(FP.Queue:Zones()) do
+				p(zone .. ":")
+				for _, item in ipairs(FP.Queue:View(zone)) do
+					p((item.done and "  done " or ("  " .. item.index .. ". ")) .. (item.row.k == "do" and "Do " or "Turn in ") .. item.title
+						.. (item.waiting == "unticked" and " (not ticked)" or item.waiting == "later" and " (later)" or ""))
+				end
+			end
+		else p("Use /hh queue, /hh queue on, /hh queue off or /hh queue list.") end
 	elseif cmd == "heal" or cmd == "healer" or cmd == "healing" then FP.Healer:Command(rest)
 	elseif cmd == "tips" or cmd == "tip" or cmd == "totems" then FP.DungeonTips:Command(rest)
 	elseif cmd == "auto" then

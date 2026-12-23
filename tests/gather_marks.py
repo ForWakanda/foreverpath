@@ -108,6 +108,9 @@ key:GetScript("OnClick")(key);assert(profile.showWorldMap and #worldPins()==6 an
 local pinButton=M.NewFrame("Button");pinButton:Show();WorldMapFrame.WorldMapTrackingPinButton=pinButton
 pinButton.GetCenter=function() return 20,500 end;WorldMapFrame.ScrollContainer.GetCenter=function() return 400,300 end
 G:UpdateKey();assert(key._point[1]=="LEFT" and key._point[2]==pinButton and key._point[3]=="RIGHT")
+FP.Pins:UpdateListButton(WorldMapFrame);local list=FP.Pins.listButton;list._point=nil
+G:UpdateKey();assert(list._point[2]==key and list._point[1]=="LEFT","Hearth & Hustle's list button follows the gathering button")
+pinButton.GetCenter=function() return 20,500 end
 pinButton.GetCenter=function() return 780,500 end;G:UpdateKey();assert(key._point[1]=="TOP" and key._point[3]=="BOTTOM")
 pinButton:Hide();G:UpdateKey();assert(key._point[1]=="TOPRIGHT");WorldMapFrame.WorldMapTrackingPinButton=nil
 button:GetScript("OnClick")();assert(profile.showMinimap==false and not next(miniPins) and button:IsShown())

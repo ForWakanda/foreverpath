@@ -254,6 +254,18 @@ function API.GetMapName(mapID)
 	return info and info.name or ("map " .. tostring(mapID))
 end
 
+-- The zone a map lies in: itself for a zone (UIMapType 3), else up through its
+-- parents past dungeon, micro and orphan maps (4-6). Nil above zone level.
+function API.GetZoneMap(mapID)
+	for _ = 1, 8 do
+		local info = API.GetMapInfo(mapID)
+		if not info or not U.Finite(info.mapType) or info.mapType < 3 then return nil end
+		if info.mapType == 3 then return mapID end
+		mapID = info.parentMapID
+	end
+	return nil
+end
+
 local mapSizeCache = {}
 function API.GetMapWorldSize(mapID)
 	if not mapID then return nil end
@@ -332,6 +344,14 @@ function API.IsQuestComplete(questID)
 	end
 	if has(C_QuestLog, "IsComplete") then return C_QuestLog.IsComplete(questID) and true or false end
 	return false
+end
+
+-- Ticked in the quest log (shown in the tracker). Nil when the client cannot say.
+function API.IsQuestWatched(questID)
+	if not U.Finite(questID) or not has(C_QuestLog, "GetQuestWatchType") then return nil end
+	local ok, watch = pcall(C_QuestLog.GetQuestWatchType, questID)
+	if not ok then return nil end
+	return safe(watch) ~= nil
 end
 
 function API.IsOnQuest(questID)

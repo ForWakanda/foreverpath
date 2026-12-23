@@ -88,7 +88,7 @@ function HearthAndHustleMapPinMixin:OnClick(button)
 	if button == "RightButton" then
 		FP.Waypoints:Remove(self.wp.id)
 	else
-		FP.Waypoints:SetActive(self.wp.id)
+		FP.Waypoints:GoNow(self.wp.id)   -- in front of everything, the quests too
 	end
 end
 
@@ -286,6 +286,7 @@ function HearthAndHustleMapDataProviderMixin:RefreshPins(fromOnShow)
 	self:RemoveAllData()
 	local mapID = self:GetMap():GetMapID()
 	FP.pcall("worldmap-legend", Pins.UpdateLegend, Pins, self:GetMap(), mapID)
+	FP.pcall("worldmap-listbutton", Pins.UpdateListButton, Pins, self:GetMap())
 	local report={at=API.Now(),mapID=mapID,questPins=0,quests={}}
 	local ok,drawn=pcall(Pins.DrawRoutes,Pins,self:GetMap(),mapID)
 	if ok then report.paths=drawn else report.paths={failed=tostring(drawn)};FP:ReportError("worldmap-routes",drawn) end
@@ -619,6 +620,68 @@ function Pins:UpdateQuestDirection(pos)
 	frame:ClearAllPoints();frame:SetPoint("CENTER",Minimap,"CENTER",x,y);frame:Show()
 end
 
+-- A small round button on the map, beside the game's map pin button and the
+-- gathering button, dressed like them: a list. Click hides or shows the
+-- Hearth & Hustle panel in the map's corner (the queue while it is on, else
+-- the quest key): the "Show clickable quest legend" setting, on a click only.
+function Pins:PlaceListButton(b,map)
+	local pin=map.WorldMapTrackingPinButton
+	local gather=rawget(_G,"HearthAndHustleGatherMapButton")
+	local canvas=map.GetCanvasContainer and map:GetCanvasContainer() or map.ScrollContainer or map
+	local pinShown=pin and pin.IsShown and pin:IsShown()
+	local anchor=(gather and gather:IsShown() and gather:GetParent()==map and gather) or (pinShown and pin) or nil
+	b:ClearAllPoints()
+	if not anchor then b:SetPoint("TOPRIGHT",canvas,"TOPRIGHT",-4,-34);return end
+	local px=pinShown and pin.GetCenter and pin:GetCenter()
+	local cx=canvas.GetCenter and canvas:GetCenter()
+	-- the buttons run along the top from the left, or down the side at the right
+	if (px and cx and px>cx) or not pinShown then b:SetPoint("TOP",anchor,"BOTTOM",0,0)
+	else b:SetPoint("LEFT",anchor,"RIGHT",0,0) end
+end
+
+function Pins:UpdateListButton(map)
+	map=map or WorldMapFrame
+	if not map then return end
+	local b=self.listButton
+	if not b then
+		b=CreateFrame("Button","HearthAndHustleQuestMapButton",map);self.listButton=b
+		b:SetSize(32,32);b:SetFrameStrata("HIGH")
+		b.back=b:CreateTexture(nil,"BACKGROUND");b.back:SetSize(25,25);b.back:SetPoint("TOPLEFT",3,-4)
+		b.back:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+		-- the list mark: three dots and three lines
+		b.marks={}
+		for i=1,3 do
+			local dot=b:CreateTexture(nil,"ARTWORK");dot:SetSize(3,3);dot:SetPoint("CENTER",b,"CENTER",-6,5-(i-1)*5-1);dot:SetColorTexture(1,1,1,1)
+			local line=b:CreateTexture(nil,"ARTWORK");line:SetSize(9,2);line:SetPoint("CENTER",b,"CENTER",2,5-(i-1)*5-1);line:SetColorTexture(1,1,1,1)
+			b.marks[#b.marks+1]=dot;b.marks[#b.marks+1]=line
+		end
+		b.border=b:CreateTexture(nil,"OVERLAY");b.border:SetSize(54,54);b.border:SetPoint("TOPLEFT")
+		b.border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+		b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight","ADD")
+		b:RegisterForClicks("LeftButtonUp")
+		b:SetScript("OnClick",function(btn)
+			FP.settings.questMapLegend=(FP.settings.questMapLegend==false)
+			Pins:UpdateLegend(map,map:GetMapID());Pins:UpdateListButton(map)
+			if GameTooltip:IsOwned(btn) then btn:GetScript("OnEnter")(btn) end
+		end)
+		b:SetScript("OnEnter",function(btn)
+			GameTooltip:SetOwner(btn,"ANCHOR_RIGHT")
+			local on=FP.settings.questMapLegend~=false
+			local queue=FP.Queue and FP.Queue:IsOn()
+			GameTooltip:AddLine(queue and "Quest queue (Hearth & Hustle)" or "Quests (Hearth & Hustle)",1,.82,0)
+			GameTooltip:AddLine((on and "Click: hide " or "Click: show ")..(queue and "the queue" or "the quest key").." on the world map.",1,1,1,true)
+			if not queue then GameTooltip:AddLine("Turn the queue on (/hh queue) to see it here.",.7,.7,.7,true) end
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave",function(btn) if GameTooltip:IsOwned(btn) then GameTooltip:Hide() end end)
+	end
+	self:PlaceListButton(b,map)
+	local on=FP.settings.questMapLegend~=false
+	for _,t in ipairs(b.marks) do if on then t:SetVertexColor(.55,1,.25) else t:SetVertexColor(.5,.5,.5) end end
+	b.on=on
+	b:Show()
+end
+
 -- Compact, paged map key. Focusing/hiding changes markers only, never the route.
 function Pins:UpdateLegend(map,mapID)
 	local Q=FP.QuestObjectives
@@ -633,6 +696,8 @@ function Pins:UpdateLegend(map,mapID)
 		end
 		f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormal");f.title:SetPoint("TOPLEFT",10,-10);f.title:SetText("Hearth & Hustle quests")
 		f.collapse=button("-",226,-5,20,function() f.collapsed=not f.collapsed; self:UpdateLegend(map,map:GetMapID()) end)
+		-- while the queue is on, its list sits here; "Queue" brings it back after "Map key"
+		f.queue=button("Queue",166,-5,56,function() if FP.QueueUI then FP.QueueUI.mapKey=nil end; self:UpdateLegend(map,map:GetMapID()) end)
 		f.all=button("Show all",8,-30,70,function() Q:ShowAll() end)
 		f.settings=button("Settings",82,-30,70,function() FP.Hub:Open("display") end)
 		f.locations=button("Locations",156,-30,80,function() FP.QuestLocationPanel:Open() end)
@@ -665,7 +730,11 @@ function Pins:UpdateLegend(map,mapID)
 		f.hint=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");f.hint:SetPoint("TOPLEFT",72,-230);f.hint:SetWidth(174);f.hint:SetJustifyH("LEFT");f.hint:SetText("Click quest: focus\nRight-click: hide/show")
 	end
 	local f=self.legend
-	if not FP.settings.worldMapPins or not FP.settings.questWorldPins or FP.settings.questMapLegend==false then f:Hide();return end
+	local panel=FP.settings.questMapLegend~=false
+	local QU=FP.QueueUI
+	if QU and QU:MapCorner(map,mapID,panel) then f:Hide();return end
+	if not FP.settings.worldMapPins or not FP.settings.questWorldPins or not panel then f:Hide();return end
+	f.queue:SetShown(QU and FP.Queue and FP.Queue:IsOn() and QU.mapKey and true or false)
 	local rows=Q:Legend(mapID)
 	if f.mapID~=mapID then f.page=1;f.mapID=mapID end
 	local pages=math.max(1,math.ceil(#rows/6));f.page=math.min(f.page or 1,pages)

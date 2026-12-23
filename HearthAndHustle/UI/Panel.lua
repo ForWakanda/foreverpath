@@ -60,10 +60,16 @@ function Panel:OnInit()
 	settings:SetScript("OnClick", function() self:OpenSettings() end)
 	local tools = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
 	self.toolsButton = tools
-	tools:SetSize(100, 20)
+	tools:SetSize(86, 20)
 	tools:SetPoint("LEFT", settings, "RIGHT", 6, 0)
 	tools:SetText("Open tools")
 	tools:SetScript("OnClick", function() FP.Hub:Open() end)
+	local queue = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+	self.queueButton = queue
+	queue:SetSize(56, 20)
+	queue:SetPoint("LEFT", tools, "RIGHT", 6, 0)
+	queue:SetText("Queue")
+	queue:SetScript("OnClick", function() FP.QueueUI:Toggle() end)
 
 	local status = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	self.status = status

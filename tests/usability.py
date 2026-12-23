@@ -99,7 +99,10 @@ local title,detail=P:Guidance()
 assert(title=="Selected quest" and detail:find("tracked quest",1,true))
 assert(detail:find("client waypoint",1,true))
 P:Go(P:NextStep());assert(P:Guidance()=="Chosen quest step")
+-- arriving ends the pin, not the choice: the quest holds until this stage is done
 P.pinned=nil;FP.API.GetSelectedQuest=function() return nil end
+assert(P:Guidance()=="Chosen quest step" and P.choice and P.choice.questID==9101)
+P.choice=nil
 local title,detail=P:Guidance()
 assert(title=="Automatic quest choice" and detail:find("straight-line",1,true))
 assert(not detail:find("nearest",1,true))

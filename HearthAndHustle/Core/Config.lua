@@ -40,6 +40,7 @@ FP.defaults = {
 		questPaths = true,           -- world map: the route a quest target walks, or the outline of the area it roams
 		arrow = { shown = true, locked = false, scale = 1.0, flip = false, x = 0, y = 180, point = "CENTER" },
 		panel = { shown = true, locked = false, scale = 1.0, x = -20, y = -160, point = "TOPRIGHT", maxSteps = 10 },
+		queueWindow = { shown = false, x = -400, y = -160, point = "TOPRIGHT", button = true, angle = 240 },   -- the quest queue window (/hh queue); w, h once resized; its minimap button and where on the edge
 		gatherMarks = { enabled = false, button = true, angle = 215 },   -- GatherMate2's places as small marks and rings; its minimap button and where on the edge
 		hub = { point = "CENTER", x = 0, y = 0 },
 		probe = { enabled = false },                        -- beta diagnostic: records which values are secret and when
@@ -91,6 +92,7 @@ FP.charDefaults = {
 	barGuard = { specs = {}, log = {} },   -- remembered action bars per spec group
 	flights = {},   -- flight points this character has seen on a flight map (route help)
 	healer = {},    -- specGroup: the spec this character heals in, marked by a click
+	queue = { on = false, rows = {}, skip = {} },   -- the player's own quest order: rows { q = questID, k = "do"|"turnin" }; skip = taken out by the player
 	dungeonTips = { runs = {}, wings = {} },   -- per dungeon: the stop the tips card is at and the bosses seen killed; preview = the dungeon shown outside one
 }
 

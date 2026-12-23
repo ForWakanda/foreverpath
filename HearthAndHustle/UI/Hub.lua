@@ -12,6 +12,7 @@ local SECTIONS = {
 	{"navigation", "Navigation", "Choose your next quest or resume your route."},
 	{"npcs", "Find NPCs", "The nearest trainer, innkeeper, mailbox or vendor of an item."},
 	{"trip", "Trip plan", "Your whole quest log as stops, zone by zone, with the sea crossings."},
+	{"queue", "Quest queue", "Your own order of quests and turn-ins. The arrow follows it."},
 	{"locations", "Quest locations", "Find quest targets, inspect known locations and show them on the map."},
 	{"rewards", "Quest rewards", "Compare reward items, equipped gear, and vendor values."},
 	{"chains", "Quest chains", "Explore prerequisites, optional lead-ins, and what comes next."},
@@ -89,10 +90,11 @@ function H:Create()
 		if not section.when or section.when() then visible[#visible+1] = section end
 	end
 	self.sections = visible
-	local step = #visible>17 and 25 or #visible>16 and 26 or 28
+	local step = #visible>18 and 23 or #visible>17 and 25 or #visible>16 and 26 or 28
 	for i,section in ipairs(visible) do
 		local key = section[1]
 		self.nav[key] = button(f,section[2],16,-78-(i-1)*step,142,function() self:Select(key) end)
+		self.nav[key]:SetHeight(math.min(24,step-1))
 	end
 	button(f,"Compact panel",16,-532,142,function() FP.Panel:Toggle() end)
 	button(f,"Quest map settings",16,-564,142,function() self:Select("display") end)
@@ -139,7 +141,7 @@ function H:Select(key)
 	end
 	for k,b in pairs(self.nav) do if k==key then b:Disable() else b:Enable() end end
 	self.selected=key
-	if key=="navigation" or key=="trip" then FP.Planner:Build() end
+	if key=="navigation" or key=="trip" or key=="queue" then FP.Planner:Build() end
 	if key=="chains" then FP.QuestChains:StartIndex() end
 	self.heading:SetText(section[2]); self.subtitle:SetText(section[3])
 	self:Refresh()
@@ -405,12 +407,35 @@ function H:BuildPage(key)
 			{"tripRefresh","Refresh quest list",function() FP.Planner:Build() end},
 		})
 		self:Text(p,"Browsing changes nothing. Guide to selected stop heads for that zone's ready turn-in, or its nearest step, and keeps it until done. When your next step is across the sea the arrow leads to the zeppelin or ship; the line under it names the nearest flight point you know. Distances are straight lines between zones: no terrain, flight or ride times.")
+	elseif key=="queue" then
+		local QQ,QU=FP.Queue,FP.QueueUI
+		self:Check(p,"queueOn","Use the queue: the arrow follows it",function() return QQ:IsOn() end,function(v) QQ:SetOn(v) end)
+		self:Check(p,"queueButton","Show the queue button on the minimap (drag it round the edge)",function() return FP.settings.queueWindow.button~=false end,function(v) FP.settings.queueWindow.button=v; QU:UpdateMinimapButton() end)
+		self.controls.queueSummary=self:Text(p,"",function() return QQ:Summary(self.controls.queueRows and QU:ListZone(self.controls.queueRows)) end,34)
+		local rows=QU:NewList(p.body,0,-p.y,W,12)
+		self.controls.queueRows=rows
+		p.y=p.y+48+12*20+4
+		rows.caption=p.body:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
+		rows.caption:SetPoint("TOPLEFT",0,-p.y); rows.caption:SetWidth(W); rows.caption:SetJustifyH("LEFT")
+		p.y=p.y+18
+		table.insert(p.refreshers,function() if not rows.drag and not rows.press then QU:RefreshList(rows) end end)
+		self:Section(p,"Not in the queue")
+		local rest=self:List(p,"queueUnqueued",function() return QQ:Unqueued() end,function(item) return (item.complete and "Ready to turn in: " or "")..item.title end,{count=4})
+		self:Actions(p,{
+			{"queueAdd","Add selected to the end",function() local item=self:Selected(rest); if item and QQ:Add(item.questID) then FP:Print("Added to the queue: "..item.title) end end,enabled=function() return self:Selected(rest)~=nil end},
+			{"queueAddAll","Add all of them",function() local n=0; for _,item in ipairs(QQ:Unqueued()) do if QQ:Add(item.questID,true) then n=n+1 end end; QQ:Changed(); FP:Print(n.." added to the queue.") end,enabled=function() return #QQ:Unqueued()>0 end},
+		})
+		self:Actions(p,{
+			{"queueWindow","Open the small queue window",function() QU:Toggle(true) end},
+			{"queueClear","Empty the queue",function() QQ:Clear(); FP:Print("The queue is empty. Quests you accept from now on are added at the end.") end,confirm="Take every quest out of the queue? Your quest log is not changed.",enabled=function() return #QQ:Data().rows>0 end},
+		})
+		self:Text(p,"One list per zone. Every quest has two rows, Do and Turn in, each on the list of the zone where that step happens: a quest handed in at Orgrimmar has its Turn in on the Orgrimmar list. Drag a row to reorder; select several like files (Shift-click for a range, Ctrl- or Cmd-click for one more) and drag them together, in their order; Escape cancels. By keys after a click: Up/Down, Space, then Enter to pick up, Up/Down, Enter to put down. Put first and Put last are shortcuts. On one list a Do stays above its own Turn in: when a move would break that, the other row comes along and is named. Rows finished or not ticked fold away under the list. Right-click for another zone's list or to take quests out. While the queue is on, the arrow takes the first row of your zone's list that can be done now, for quests ticked in your quest log; when that list has nothing left, the arrow rests. A quest you accept is added at the end of its lists. A row ticks off when the game says so. Double-click a row to send the arrow there now. Nothing is tracked, accepted or turned in for you.")
 	elseif key=="waypoints" then
 		local list=self:List(p,"waypointList",function()
 			local out={}; for _,wp in ipairs(FP.Waypoints.list) do out[#out+1]={key=wp.id,wp=wp} end; return out
 		end,function(item) return FP.Waypoints:Describe(item.wp) end)
 		self:Actions(p,{
-			{"activateWaypoint","Make active",function() local item=self:Selected(list); if item then FP.Waypoints:SetActive(item.wp.id) end end,enabled=function() return self:Selected(list)~=nil end},
+			{"activateWaypoint","Make active",function() local item=self:Selected(list); if item then FP.Waypoints:GoNow(item.wp.id) end end,enabled=function() return self:Selected(list)~=nil end},
 			{"removeWaypoint","Remove selected",function()
 				local item=self:Selected(list); if not item then return end
 				if item.wp.source and item.wp.source.type=="plan" then FP:Fire("NAV_CANCELLED") end
@@ -891,7 +916,7 @@ function H:OnEnable()
 			FP.Throttle("hub-refresh",.2,function() self:Refresh() end)
 		end
 	end
-	for _,event in ipairs({"WAYPOINTS_CHANGED","PLAN_UPDATED","PROFESSIONS_CHANGED","RECIPES_SCANNED","PARTY_UPDATED","PVP_CHANGED","RARE_CHANGED","DISPLAY_SETTINGS_CHANGED","QUEST_CHAINS_CHANGED"}) do FP:On(event,refresh) end
+	for _,event in ipairs({"WAYPOINTS_CHANGED","PLAN_UPDATED","QUEUE_CHANGED","PROFESSIONS_CHANGED","RECIPES_SCANNED","PARTY_UPDATED","PVP_CHANGED","RARE_CHANGED","DISPLAY_SETTINGS_CHANGED","QUEST_CHAINS_CHANGED"}) do FP:On(event,refresh) end
 	FP:RegisterEvent("PLAYER_REGEN_ENABLED",refresh)
 	FP:RegisterEvent("PLAYER_REGEN_DISABLED",refresh)
 	FP:RegisterEvent("UI_SCALE_CHANGED",function() self:FitWindow() end)
