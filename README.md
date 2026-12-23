@@ -4,6 +4,14 @@ Quest GPS, route planner and data recorder for **World of Warcraft: Forever** (r
 
 It shows you where to go. You play. Nothing in here moves your character, targets, casts, loots or turns anything in — that is the line Blizzard draws and the line this addon stays behind.
 
+## A pin after each quest name in the quest tracker (v0.42.0)
+
+The game's quest tracker now has a small map pin after each quest's name. Click it and the arrow points to that quest's next step: its nearest unfinished objective, or the turn-in once the quest is ready. The arrow stays on that quest until that step is done, then goes back to your queue or the automatic order. The pin of the quest the arrow is on is lit. Hover over a pin to see the step and how far it is.
+
+- Clicking the pin doesn't track, super-track or change anything in the game. Clicking the quest name still does what it always did.
+- Display → **A pin after each quest name**, or `/hh tracker off`, hides the pins.
+- If a game update changes the tracker so the pins no longer fit, they turn themselves off until you reload and say so once. The tracker itself keeps working.
+
 ## Quest queue: your own order, one list per zone (v0.41.0)
 
 The automatic order picks the nearest step, and nearest isn't always best: a turn-in can sit behind a camp of mobs you'd rather not cross yet. The quest queue lets you set the order yourself, zone by zone. Click **Queue** on the compact panel, or type `/hh queue`, then tick **Use the queue**.

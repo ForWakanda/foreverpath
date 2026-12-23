@@ -15,6 +15,7 @@ local function help()
 	p("  /hh pickups       list available nearby pickups and guide to the closest")
 	p("  /hh trip          your quest log as stops, zone by zone, with the sea crossings")
 	p("  /hh queue         your own quest order (Do and Turn in rows); on, off, list")
+	p("  /hh tracker on|off  the pin after each quest name in the game's tracker")
 	p("  /hh heal [ranks|strip on|off|spec|on|off]   healer: between-pull party check, heal rank table")
 	p("  /hh dungeon [name]   dungeon quests: what to pick up now and where, what is in your log, what comes later")
 	p("  /hh dungeon plan [name]   itinerary for a dungeon: pickups in order, entrance, inside, drops for your role")
@@ -267,6 +268,10 @@ function C:Handle(msg)
 		local s = FP.Planner:NextStep()
 		if s then FP.Planner:Go(s); p(FP.GOLD .. "Next:|r " .. s.title .. (s.dist and (" " .. U.FormatDistance(s.dist)) or "")) else p("nothing to plan: no quests with a known location") end
 	elseif cmd == "trip" then for _, line in ipairs(FP.Travel:Lines()) do p(line) end
+	elseif cmd == "tracker" then
+		local v = rest:lower()
+		if v == "on" or v == "off" then FP.settings.trackerPins = v == "on"; FP.TrackerPins:Apply() end
+		p(FP.TrackerPins:Status() .. (v == "" and " /hh tracker on|off switches them." or ""))
 	elseif cmd == "queue" then
 		local v = rest:lower()
 		if v == "" then FP.QueueUI:Toggle()

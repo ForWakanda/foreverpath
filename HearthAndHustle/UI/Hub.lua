@@ -702,6 +702,7 @@ function H:BuildPage(key)
 			local key,text=entry[1],entry[2]
 			self:Check(p,"display"..key,text,function() return FP.settings[key] end,function(v) FP.settings[key]=v; FP.Panel:ApplyDisplaySettings() end)
 		end
+		self:Check(p,"trackerPins","A pin after each quest name in the game's quest tracker: click it to point the arrow there",function() return FP.settings.trackerPins end,function(v) command("tracker "..onoff(v)) end)
 		if FP.GatherMarks and (FP.GatherMarks.gm or FP.GatherMarks.reason~="GatherMate2 is not loaded") then
 			local GM=FP.GatherMarks
 			self:Section(p,"GatherMate2")

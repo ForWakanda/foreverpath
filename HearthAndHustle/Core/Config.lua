@@ -40,6 +40,7 @@ FP.defaults = {
 		questPaths = true,           -- world map: the route a quest target walks, or the outline of the area it roams
 		arrow = { shown = true, locked = false, scale = 1.0, flip = false, x = 0, y = 180, point = "CENTER" },
 		panel = { shown = true, locked = false, scale = 1.0, x = -20, y = -160, point = "TOPRIGHT", maxSteps = 10 },
+		trackerPins = true,          -- a pin after each quest name in the game's quest tracker: a click points the arrow at that quest
 		queueWindow = { shown = false, x = -400, y = -160, point = "TOPRIGHT", button = true, angle = 240 },   -- the quest queue window (/hh queue); w, h once resized; its minimap button and where on the edge
 		gatherMarks = { enabled = false, button = true, angle = 215 },   -- GatherMate2's places as small marks and rings; its minimap button and where on the edge
 		hub = { point = "CENTER", x = 0, y = 0 },
