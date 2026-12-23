@@ -31,6 +31,12 @@ Bar.IMBUES = IMBUES   -- also read by the healer check
 local function s() return FP.settings.bar end
 local function r() return FP.settings.reminders end
 
+-- The ammo threshold is each character's own (0 = off). A character that has
+-- not set one uses the shared number saved before this was per character.
+function Bar:AmmoThreshold()
+	return tonumber(FP.cdb.ammoReminder) or tonumber(r().ammo) or 0
+end
+
 -------------------------------------------------------------------------------
 -- Frame
 -------------------------------------------------------------------------------
@@ -178,7 +184,7 @@ function Bar:Reminders(st)
 		if dura.broken > 0 then out[#out + 1] = { key = "broken", text = dura.broken .. " item" .. (dura.broken == 1 and "" or "s") .. " broken — repair" }
 		elseif dura.worst * 100 <= r().durability then out[#out + 1] = { key = "dura", text = "Repair soon: " .. math.floor(dura.worst * 100 + 0.5) .. "%" } end
 	end
-	if st.ammo and st.ammo.count and r().ammo > 0 and st.ammo.count <= r().ammo then
+	if st.ammo and st.ammo.count and self:AmmoThreshold() > 0 and st.ammo.count <= self:AmmoThreshold() then
 		out[#out + 1] = { key = "ammo", text = "Ammo low: " .. st.ammo.count }
 	end
 	if st.bags and st.bags <= 2 then out[#out + 1] = { key = "bags", text = "Bags nearly full: " .. st.bags .. " free" } end
@@ -247,7 +253,7 @@ function Bar:Compose(st)
 	if st.bags then parts[#parts + 1] = seg("bags " .. st.bags .. " free", st.bags <= 2) end
 	if st.dura then parts[#parts + 1] = seg("dura " .. math.floor(st.dura.worst * 100 + 0.5) .. "%", st.dura.broken > 0 or st.dura.worst * 100 <= (r().durability or 20)) end
 	if st.bind then parts[#parts + 1] = "hearth " .. (st.hearth > 0 and U.FormatTime(st.hearth) or "ready") end
-	if st.ammo then parts[#parts + 1] = seg("ammo " .. tostring(st.ammo.count or "?"), st.ammo.count and st.ammo.count <= (r().ammo or 0)) end
+	if st.ammo then parts[#parts + 1] = seg("ammo " .. tostring(st.ammo.count or "?"), st.ammo.count and st.ammo.count <= self:AmmoThreshold()) end
 	if s().fps and st.perf and (st.perf.fps or st.perf.world) then
 		parts[#parts + 1] = FP.GREY .. (st.perf.fps and (math.floor(st.perf.fps + 0.5) .. " fps") or "") .. (st.perf.world and ((st.perf.fps and " " or "") .. math.floor(st.perf.world + 0.5) .. " ms") or "") .. "|r"
 	end
@@ -336,8 +342,10 @@ function Bar:RemindCommand(rest)
 		if n and n >= 0 and n <= 90 then r().durability = n else FP:Print("durability threshold 0–90 (0 = off)"); return end
 	elseif sub == "ammo" then
 		local n = tonumber(val)
-		if n and n >= 0 and n <= 5000 then r().ammo = n else FP:Print("ammo threshold 0–5000 (0 = off)"); return end
-	elseif sub ~= "" then FP:Print("/hh remind on|off | buffs on|off | durability <pct> | ammo <count>"); return end
+		if val == "default" then FP.cdb.ammoReminder = nil
+		elseif n and n >= 0 and n <= 5000 then FP.cdb.ammoReminder = n
+		else FP:Print("ammo threshold for this character: 0–5000 (0 = off), or default"); return end
+	elseif sub ~= "" then FP:Print("/hh remind on|off | buffs on|off | durability <pct> | ammo <count>|default (this character)"); return end
 	self:Paint()
-	FP:Print(string.format("reminders %s · buffs %s · durability ≤ %d%% · ammo ≤ %d", r().enabled and "on" or "off", r().buffs and "on" or "off", r().durability, r().ammo))
+	FP:Print(string.format("reminders %s · buffs %s · durability ≤ %d%% · ammo ≤ %d (%s)", r().enabled and "on" or "off", r().buffs and "on" or "off", r().durability, self:AmmoThreshold(), FP.cdb.ammoReminder and "this character" or "default"))
 end

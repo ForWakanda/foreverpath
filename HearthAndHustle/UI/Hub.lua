@@ -578,10 +578,14 @@ function H:BuildPage(key)
 		self:Check(p,"remindersEnabled","Enable out-of-combat reminders",function() return FP.settings.reminders.enabled end,function(v) command("remind "..onoff(v)) end)
 		self:Check(p,"remindersBuffs","Include missing self-buffs",function() return FP.settings.reminders.buffs end,function(v) command("remind buffs "..onoff(v)) end)
 		local dura=self:Field(p,"durabilityThreshold","Durability threshold (0–90%)",function() return FP.settings.reminders.durability end)
-		local ammo=self:Field(p,"ammoThreshold","Ammo threshold (0–5000)",function() return FP.settings.reminders.ammo end)
+		local ammo=self:Field(p,"ammoThreshold","Ammo threshold, this character (0–5000)",function() return FP.InfoBar:AmmoThreshold() end)
 		self:Actions(p,{{"applyReminders","Save reminder thresholds",function()
 			local a=self:Number(dura,"durability",0,90,true); local b=self:Number(ammo,"ammo",0,5000,true)
-			if a and b then command("remind durability "..a); command("remind ammo "..b) end
+			if a and b then
+				command("remind durability "..a)
+				-- unchanged: a character on the default stays on it
+				if b~=FP.InfoBar:AmmoThreshold() then command("remind ammo "..b) end
+			end
 		end}})
 		self:Section(p,"Trainer notes")
 		self:Check(p,"trainerEnabled","Enable trainer notes",function() return FP.settings.trainer.enabled end,function(v) command("trainer "..onoff(v)) end)

@@ -51,7 +51,7 @@ FP.defaults = {
 		finder = { faction = true, zone = false },   -- nearest trainer, innkeeper, mailbox … (/hh find): list filters
 		vendor = { enabled = true, tooltipPrice = true, rewardValues = true },   -- merchant strip, tooltip value, quest reward value (/hh vendor)
 		bar = { shown = true, locked = false, scale = 1.0, x = 0, y = -4, point = "TOP", fps = true },   -- status line (/hh bar)
-		reminders = { enabled = true, buffs = true, durability = 20, ammo = 200 },   -- out-of-combat reminders (/hh remind)
+		reminders = { enabled = true, buffs = true, durability = 20, ammo = 200 },   -- out-of-combat reminders (/hh remind); ammo: the default, a character's own is cdb.ammoReminder
 		trainer = { enabled = true },   -- trainer notes (/hh trainer)
 		barGuard = { enabled = true, announce = true },   -- puts back action buttons the server dropped (/hh bars)
 		enemyWatch = { enabled = true, alerts = true, sound = true, stealth = true, share = true, nameplateNotice = true },   -- enemy players nearby in the open world (/hh enemies)

@@ -237,6 +237,8 @@ Unverified in game (mock-tested): strip anchoring under the live `MerchantFrame`
 
 New settings: `vendor { enabled, tooltipPrice, rewardValues }`, `bar { shown, locked, scale, x, y, point, fps }`, `reminders { enabled, buffs, durability, ammo }`, `trainer { enabled }`. Trainer records gain `class` (the visiting class) so level-up notes read only this class's trainers. Regressions: 7 new cases (117 total) + a play-through smoke block.
 
+Ammo threshold per character (v0.43.0, 2026-12-23, user): `cdb.ammoReminder` (`Bar:AmmoThreshold`); nil falls back to the shared `reminders.ammo` (200, or what was saved before). `/hh remind ammo <n>|default` and the Supplies & town field write only the character's own. Mock-tested only.
+
 
 
 ## 17. World-map quest hover — v0.8.1 (2026-11-09, Codex)
