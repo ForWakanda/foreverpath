@@ -40,6 +40,8 @@ FP.defaults = {
 		questPaths = true,           -- world map: the route a quest target walks, or the outline of the area it roams
 		arrow = { shown = true, locked = false, scale = 1.0, flip = false, x = 0, y = 180, point = "CENTER" },
 		panel = { shown = true, locked = false, scale = 1.0, x = -20, y = -160, point = "TOPRIGHT", maxSteps = 10 },
+		trackerPins = true,          -- a pin after each quest name in the game's quest tracker: a click points the arrow at that quest
+		queueWindow = { shown = false, x = -400, y = -160, point = "TOPRIGHT", button = true, angle = 240 },   -- the quest queue window (/hh queue); w, h once resized; its minimap button and where on the edge
 		gatherMarks = { enabled = false, button = true, angle = 215 },   -- GatherMate2's places as small marks and rings; its minimap button and where on the edge
 		hub = { point = "CENTER", x = 0, y = 0 },
 		probe = { enabled = false },                        -- beta diagnostic: records which values are secret and when
@@ -49,7 +51,7 @@ FP.defaults = {
 		finder = { faction = true, zone = false },   -- nearest trainer, innkeeper, mailbox … (/hh find): list filters
 		vendor = { enabled = true, tooltipPrice = true, rewardValues = true },   -- merchant strip, tooltip value, quest reward value (/hh vendor)
 		bar = { shown = true, locked = false, scale = 1.0, x = 0, y = -4, point = "TOP", fps = true },   -- status line (/hh bar)
-		reminders = { enabled = true, buffs = true, durability = 20, ammo = 200 },   -- out-of-combat reminders (/hh remind)
+		reminders = { enabled = true, buffs = true, durability = 20, ammo = 200 },   -- out-of-combat reminders (/hh remind); ammo: the default, a character's own is cdb.ammoReminder
 		trainer = { enabled = true },   -- trainer notes (/hh trainer)
 		barGuard = { enabled = true, announce = true },   -- puts back action buttons the server dropped (/hh bars)
 		enemyWatch = { enabled = true, alerts = true, sound = true, stealth = true, share = true, nameplateNotice = true },   -- enemy players nearby in the open world (/hh enemies)
@@ -91,6 +93,7 @@ FP.charDefaults = {
 	barGuard = { specs = {}, log = {} },   -- remembered action bars per spec group
 	flights = {},   -- flight points this character has seen on a flight map (route help)
 	healer = {},    -- specGroup: the spec this character heals in, marked by a click
+	queue = { on = false, rows = {}, skip = {} },   -- the player's own quest order: rows { q = questID, k = "do"|"turnin" }; skip = taken out by the player
 	dungeonTips = { runs = {}, wings = {} },   -- per dungeon: the stop the tips card is at and the bosses seen killed; preview = the dungeon shown outside one
 }
 

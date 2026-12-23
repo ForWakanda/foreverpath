@@ -305,10 +305,11 @@ field("arrowScale",500); click("arrowApplyScale"); assert(FP.settings.arrow.scal
 check("barFPS",false); assert(not FP.settings.bar.fps)
 page("town")
 check("vendorenabled",false); check("vendortooltipPrice",false); check("vendorrewardValues",false)
+field("durabilityThreshold",30); click("applyReminders"); assert(FP.settings.reminders.durability==30 and FP.cdb.ammoReminder==nil, "ammo unchanged stays on the default")
 field("durabilityThreshold",35); field("ammoThreshold",300); click("applyReminders")
-assert(FP.settings.reminders.durability==35 and FP.settings.reminders.ammo==300)
+assert(FP.settings.reminders.durability==35 and FP.cdb.ammoReminder==300 and FP.settings.reminders.ammo==200)
 field("durabilityThreshold",91); field("ammoThreshold",400); click("applyReminders")
-assert(FP.settings.reminders.durability==35 and FP.settings.reminders.ammo==300, "invalid form partially applied")
+assert(FP.settings.reminders.durability==35 and FP.cdb.ammoReminder==300, "invalid form partially applied")
 page("pvp"); check("pvpEnabled",false); assert(not FP.settings.pvp.enabled)
 field("flagIndex",2); click("trackFlag"); assert(FP.settings.pvp.flagIndex==2)
 click("untrackFlag"); assert(not FP.settings.pvp.trackFlag)
@@ -2154,6 +2155,14 @@ M.usesAmmo=true; M.ammoCount=150; M.invIDs={[0]=2512}
 B:Paint()
 assert(B.text:GetText():find("ammo 150",1,true) and B.remind:GetText():find("Ammo low: 150",1,true))
 M.ammoCount=900; B:Paint(); assert(not B.remind:GetText():find("Ammo low",1,true))
+-- each character has its own threshold; the shared number is only the default
+local function low() B:Paint(); return B.remind:GetText():find("Ammo low",1,true)~=nil end
+B:RemindCommand("ammo 1000"); assert(low() and FP.cdb.ammoReminder==1000 and FP.settings.reminders.ammo==200)
+local mine=FP.cdb; FP.cdb=setmetatable({ammoReminder=false},{__index=mine}); assert(not low(), "another character keeps the default")
+B:RemindCommand("ammo 950"); assert(low() and mine.ammoReminder==1000, "and sets its own")
+FP.cdb=mine; B:RemindCommand("ammo 0"); M.ammoCount=1; assert(not low(), "0 is off for this character")
+B:RemindCommand("ammo nonsense"); assert(FP.cdb.ammoReminder==0)
+B:RemindCommand("ammo default"); assert(FP.cdb.ammoReminder==nil and low()); M.ammoCount=900
 M.usesAmmo=false; B:Paint(); assert(not B.text:GetText():find("ammo",1,true), "non-ammo class shows no ammo segment")
 M.class="SHAMAN"; M.known={[8017]=true}; C_SpellBook={IsSpellKnown=function(id) return M.known[id] or false end}
 M.invIDs={[16]=2500}; M.imbues={}
@@ -3525,6 +3534,10 @@ from npc_finder import cases as npc_finder_cases
 CASES.update(npc_finder_cases(HUB))
 from gather_marks import cases as gather_marks_cases
 CASES.update(gather_marks_cases(HUB))
+from quest_queue import cases as quest_queue_cases
+CASES.update(quest_queue_cases(None, HUB))
+from tracker_pins import cases as tracker_pins_cases
+CASES.update(tracker_pins_cases(HUB))
 
 failed = 0
 for name, body in CASES.items():

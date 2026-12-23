@@ -167,9 +167,9 @@ assert(#FP.db.errors==0)
 M.inGroup=true;member(1,"Anna");member(2,"Borg",{dead=true})
 local before,beforeChar=snapshot(FP.settings),snapshot(FP.cdb)
 page("healing")
-assert(H.selected=="healing" and #H.sections==18 and H.nav.healing, "listed for a class that heals")
+assert(H.selected=="healing" and #H.sections==19 and H.nav.healing, "listed for a class that heals")
 -- eighteen buttons still end above the buttons under the list
-local _,_,_,_,y=H.nav[H.sections[18][1]]:GetPoint();assert(y-24>=-530, "sidebar overflows: "..tostring(y))
+local _,_,_,_,y=H.nav[H.sections[19][1]]:GetPoint();assert(y-24>=-530, "sidebar overflows: "..tostring(y))
 for i,s in ipairs(H.sections) do page(s[1]);assert(H.pages[s[1]].body:GetHeight()>=432) end
 page("healing")
 assert(snapshot(FP.settings)==before and snapshot(FP.cdb)==beforeChar, "browsing changed something")
@@ -195,7 +195,7 @@ assert(#FP.db.errors==0)
         'healing_page_is_not_listed_for_a_class_that_cannot_heal': hub + r'''
 M.class="WARRIOR"
 page("home")
-assert(#H.sections==17 and H.nav.healing==nil and not FP.Healer:CanHeal())
+assert(#H.sections==18 and H.nav.healing==nil and not FP.Healer:CanHeal())
 H:Select("healing");assert(H.selected=="home" and H.pages.healing==nil)
 M.inGroup=true;M.SetUnit("party1",{name="Anna",player=true,dead=true})
 assert(FP.Healer:Check()==nil and #FP.Healer:Lines()==0)

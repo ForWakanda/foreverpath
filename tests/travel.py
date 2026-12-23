@@ -202,6 +202,6 @@ assert(FP.Arrow.dist and arrow():find("to Undercity",1,true), "and the arrow sta
 cmd("trip");local said=0;for _,l in ipairs(M.Chat()) do if tostring(l):find("Trip plan",1,true) then said=said+1 end end;assert(said==1)
 page("navigation");assert(H.controls.guidanceDetails:GetText():find("board at",1,true), "Navigation explains the trip")
 for i,s in ipairs(H.sections) do local b=H.nav[s[1]];assert(b, s[1]) end
-assert(#H.sections==17)
+assert(#H.sections==18)
 ''',
     }

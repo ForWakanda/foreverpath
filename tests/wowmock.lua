@@ -30,6 +30,19 @@ function Frame:Hide()
 	if shown and self._scripts.OnHide then self._scripts.OnHide(self) end
 end
 function Frame:IsShown() return self._shown and true or false end
+function Frame:IsVisible() local f=self; while f do if not f._shown then return false end; f=f._parent end; return true end
+function Frame:SetNormalTexture(t) self._normal=t end
+function Frame:SetPushedTexture(t) self._pushed=t end
+function Frame:SetDisabledTexture(t) self._disabled=t end
+function Frame:EnableMouseWheel(on) self._wheel=on end
+function Frame:GetBottom() return self._top and (self._top-self:GetHeight()) or nil end
+function Frame:GetFont() return self._font or "Fonts\\FRIZQT__.TTF", self._fontSize or 12, "" end
+function Frame:SetFont(path,size,flags) self._font,self._fontSize=path,size; return true end
+-- 7 px per visible character, colour codes left out
+function Frame:GetUnboundedStringWidth() local t=tostring(self._text or ""):gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r",""); return #t*7*(self._fontSize or 12)/12 end
+function Frame:GetNumLines() return self._numLines or 1 end
+-- GetCursorPosition: screen pixels; tests set M.cursorX/M.cursorY
+GetCursorPosition=function() return M.cursorX or 0, M.cursorY or 0 end
 function Frame:SetSize(w, h) self._w, self._h = w, h end
 function Frame:SetScale(scale) self._scale = scale end
 function Frame:GetScale() return self._scale or 1 end
@@ -58,8 +71,12 @@ end
 function Frame:GetPoint() local p = self._point or { "CENTER", nil, "CENTER", 0, 0 }; return p[1], p[2], p[3], p[4], p[5] end
 function Frame:SetFrameLevel(level) self._frameLevel=level end
 function Frame:GetFrameLevel() return self._frameLevel or 1 end
+function Frame:SetFrameStrata(strata) self._strata = strata end
+function Frame:GetFrameStrata() return self._strata or (self._parent and self._parent.GetFrameStrata and self._parent:GetFrameStrata()) or "MEDIUM" end
 function Frame:SetScript(name, fn) self._scripts[name] = fn end
 function Frame:GetScript(name) return self._scripts[name] end
+function Frame:GetParent() return self._parent end
+function Frame:HookScript(name, fn) local old = self._scripts[name]; self._scripts[name] = old and function(...) old(...); fn(...) end or fn end
 function Frame:RegisterEvent(ev) self._events[ev] = true end
 function Frame:RegisterUnitEvent(ev, ...) self._events[ev] = true; self._unitEvents = self._unitEvents or {}; self._unitEvents[ev] = { ... } end
 function Frame:UnregisterEvent(ev) self._events[ev] = nil end
@@ -73,6 +90,8 @@ function Frame:SetAtlas(name) self._atlas = name end
 function Frame:SetText(t) self._text = t end
 function Frame:SetFormattedText(f, ...) self._text = string.format(f, ...) end
 function Frame:GetText() return self._text end
+function Frame:SetIgnoreParentAlpha(v) self._ignoreParentAlpha = v and true or false end
+function Frame:IsIgnoringParentAlpha() return self._ignoreParentAlpha == true end
 function Frame:GetStringHeight() local t = self._text; if issecretvalue(t) then return M.Secret() end if type(t) ~= "string" then t = "" end local _, n = t:gsub("\n", ""); return (n + 1) * 12 end
 function Frame:SetRotation(r) self._rotation = r end
 function Frame:SetVertexColor(r, g, b) self._color = { r, g, b } end
@@ -115,6 +134,8 @@ GameTooltip = M.NewFrame("GameTooltip", "GameTooltip")
 GameTooltip.SetOwner = function(self, owner) self._owner = owner end
 GameTooltip.AddLine = function(self, text) self._lines = self._lines or {}; table.insert(self._lines, { text }) end
 GameTooltip.IsOwned = function(self, owner) return self._owner == owner end
+GameTooltip.SetMinimumWidth = function(self, w) self._minWidth = w end
+GameTooltip.GetMinimumWidth = function(self) return self._minWidth or 0 end
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg)
 	msg = tostring(msg):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
 	M.chat = M.chat or {}
@@ -130,7 +151,17 @@ local secretMeta = { __concat = function() error("secret value") end, __add = fu
 function M.Secret() return setmetatable({ __secret = true }, secretMeta) end
 issecretvalue = function(v) return type(v) == "table" and rawget(v, "__secret") == true end
 CreateVector2D = vec
-IsShiftKeyDown = function() return false end
+IsShiftKeyDown = function() return M.shift or false end
+IsControlKeyDown = function() return M.ctrl or false end
+IsMetaKeyDown = function() return M.meta or false end
+-- M.mouseDown: the left button held (tests press and release rows by hand)
+IsMouseButtonDown = function(button) return (button == nil or button == "LeftButton") and M.mouseDown or false end
+function Frame:SetResizable(v) self._resizable = v end
+function Frame:SetResizeBounds(a, b, c, d) self._bounds = { a, b, c, d } end
+function Frame:StartSizing(point) self._sizing = point end
+function Frame:EnableKeyboard(v) self._keyboard = v and true or false end
+function Frame:SetPropagateKeyboardInput(v) self._propagate = v and true or false end
+function Frame:IsMouseOver() return self._mouseOver or false end
 IsInGroup = function() return M.inGroup or false end
 InCombatLockdown = function() return M.combatLockdown or false end
 IsInInstance = function() if M.instance then return true, M.instance.type or "party" end return false, "none" end
@@ -327,7 +358,7 @@ C_Map = {
 	GetPlayerMapPosition = function(mapID) if M.noPosition then return nil end return vec(M.px, M.py) end,
 	GetWorldPosFromMapPos = function(mapID, v) return 1, vec(W - v.y * W, W - v.x * W) end,
 	GetMapPosFromWorldPos = function(c, v, mapID) return mapID or M.mapID, vec((W - v.y) / W, (W - v.x) / W) end,
-	GetMapInfo = function(id) return { mapID = id, name = (id == 1413 and "The Barrens" or ("Map " .. id)), mapType = 3, parentMapID = 1414 } end,
+	GetMapInfo = function(id) if M.mapInfo and M.mapInfo[id] then return M.mapInfo[id] end return { mapID = id, name = (id == 1413 and "The Barrens" or ("Map " .. id)), mapType = 3, parentMapID = 1414 } end,
 	GetMapWorldSize = function() return W, W end,
 	CanSetUserWaypointOnMap = function() return true end,
 	SetUserWaypoint = function() return true end,
@@ -382,6 +413,8 @@ C_QuestLog = {
 	GetTitleForQuestID = function(id) local q = questByID(id); return q and q.title or nil end,
 	GetAllCompletedQuestIDs = function() return { 1, 2, 3 } end,
 	IsQuestFlaggedCompleted = function() return false end,
+	-- watched (ticked in the quest log) unless a test sets M.unwatched[id]
+	GetQuestWatchType = function(id) if M.unwatched and M.unwatched[id] then return nil end return 0 end,
 	GetQuestsOnMap = function(mapID) return M.pois or {} end,
 	GetNextWaypoint = function(id) local q = questByID(id); if q and q.waypoint then return q.waypoint[1], q.waypoint[2], q.waypoint[3] end return nil end,
 	GetNextWaypointForMap = function() return nil end,
